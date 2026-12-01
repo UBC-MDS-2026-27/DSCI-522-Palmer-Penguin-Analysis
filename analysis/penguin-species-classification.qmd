@@ -17,13 +17,16 @@ execute:
 
 <!--
 This report contains NO analysis code. It only reads files saved by scripts/:
-  - results/summary_stats.csv          -> Table 1
-  - results/flipper_length_boxplot.png -> Figure 1
-  - results/body_mass_boxplot.png      -> Figure 2
-  - results/model_results.csv          -> Table 2
-  - results/confusion_matrix.png       -> Figure 3
-Run the scripts in order (see README) before rendering this report.
-Paths are relative to reports/, hence ../results/.
+  - results/summary_stats.csv          -> Table 1 (Commit 1)
+  - results/flipper_length_boxplot.png -> Figure 1 (Commit 1)
+  - results/body_mass_boxplot.png      -> Figure 2 (Commit 1)
+  - results/test_metrics.csv           -> Table 2 (Commit 2)
+  - results/confusion_matrices.png     -> Figure 3 (Commit 2)
+Model Training: no pipeline fitting chunks.
+Model Evaluation: no metrics computation chunk.
+Results: only displays test_metrics.csv + confusion_matrices.png.
+File lives in analysis/, so paths are ../results/.
+Run the scripts in order (see README) before rendering.
 -->
 
 ```{python}
@@ -130,7 +133,7 @@ To evaluate whether flipper length or body mass more accurately classifies pengu
 ```{python}
 #| label: tbl-model-results
 #| tbl-cap: "Held-out test set classification performance comparing single-predictor logistic regression models using flipper length versus body mass across overall accuracy and macro averaged precision, recall, and F1-score."
-results_table = pd.read_csv("../results/model_results.csv")
+results_table = pd.read_csv("../results/test_metrics.csv")
 results_table.style.hide(axis="index").format({
     "Overall Accuracy": "{:.3f}",
     "Macro Precision": "{:.3f}",
@@ -141,7 +144,7 @@ results_table.style.hide(axis="index").format({
 
 As shown in @tbl-model-results, flipper length outperformed body mass across every evaluation metric. The flipper length classifier achieved an overall test accuracy of 0.837 and a macro-averaged F1-score of 0.715, compared to an overall accuracy of 0.744 and a macro-averaged F1-score of 0.561 for the body mass classifier.
 
-![Side-by-side confusion matrices comparing actual versus predicted penguin species on the held-out test set for the flipper length logistic regression model (left) and the body mass logistic regression model (right).](../results/confusion_matrix.png){#fig-confusion-matrix}
+![Side-by-side confusion matrices comparing actual versus predicted penguin species on the held-out test set for the flipper length logistic regression model (left) and the body mass logistic regression model (right).](../results/confusion_matrices.png){#fig-confusion-matrix}
 
 @fig-confusion-matrix illustrates how each predictor separates the three penguin species on the test set. Both models reliably identified Gentoo penguins, reflecting their noticeably longer flippers and larger body mass relative to the other two species. However, substantial overlap between Adélie and Chinstrap penguins limited single feature classification performance, with the body mass model misclassifying almost all Chinstrap penguins as Adélie, whereas flipper length provided moderately stronger separation between those two smaller species.
 
