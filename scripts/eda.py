@@ -1,0 +1,75 @@
+import click
+import pandas as pd
+import altair as alt
+from pathlib import Path
+
+"""
+Generate descriptive statistics and exploratory
+visualizations for the penguin training dataset.
+"""
+
+@click.command()
+@click.option(
+    "--training-data",
+    type=click.Path(exists=True),
+    required=True,
+    help="Path to the training data.",
+)
+@click.option(
+    "--save-to",
+    type=click.Path(),
+    required=True,
+    help="Folder to save the results in (created if it doesn't exist).",
+)
+def main(training_data, save_to):
+    output_dir = Path(save_to)
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    train_data = pd.read_csv(training_data)
+
+    # Calculate descriptive statistics
+    summary_stats = (
+        train_data.groupby("species")
+        .agg(
+            Number_of_Penguins=("species", "size"),
+            Mean_Flipper_Length=("flipper_length_mm", "mean"),
+            SD_Flipper_Length=("flipper_length_mm", "std"),
+            Mean_Body_Mass=("body_mass_g", "mean"),
+            SD_Body_Mass=("body_mass_g", "std")
+        )
+        .reset_index()
+    )
+
+    summary_stats.to_csv(
+        output_dir / "summary_stats.csv", index=False
+    )
+
+    # Flipper length boxplot
+    flipper_chart = alt.Chart(train_data).mark_boxplot().encode(
+        y=alt.Y("species:N", title="Penguin Species"),
+        x=alt.X("flipper_length_mm:Q",
+                title="Flipper Length (mm)").scale(zero=False),
+        color="species:N"
+    ).properties(title="Flipper Length by Penguin Species")
+
+    flipper_chart.save(
+        output_dir / "flipper_length_boxplot.png"
+    )
+
+    # Body mass boxplot
+    mass_chart = alt.Chart(train_data).mark_boxplot().encode(
+        y=alt.Y("species:N", title="Penguin Species"),
+        x=alt.X("body_mass_g:Q",
+                title="Body Mass (g)").scale(zero=False),
+        color="species:N"
+    ).properties(title="Body Mass by Penguin Species")
+
+    mass_chart.save(
+        output_dir / "body_mass_boxplot.png"
+    )
+
+    print("Exploratory analysis completed.")
+
+
+if __name__ == "__main__":
+    main()
