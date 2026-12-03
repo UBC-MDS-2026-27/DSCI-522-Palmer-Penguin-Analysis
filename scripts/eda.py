@@ -16,14 +16,22 @@ visualizations for the penguin training dataset.
     help="Path to the training data.",
 )
 @click.option(
-    "--save-to",
+    "--figure-to",
     type=click.Path(),
     required=True,
-    help="Folder to save the results in (created if it doesn't exist).",
+    help="Folder to save the figures in (created if it doesn't exist).",
 )
-def main(training_data, save_to):
-    output_dir = Path(save_to)
-    output_dir.mkdir(parents=True, exist_ok=True)
+@click.option(
+    "--summary-stats-to",
+    type=click.Path(),
+    required=True,
+    help="Folder to save the summary statistics in (created if it doesn't exist).",
+)
+def main(training_data, figure_to, summary_stats_to):
+    figure_dir = Path(figure_to)
+    summary_stats_dir = Path(summary_stats_to)
+    figure_dir.mkdir(parents=True, exist_ok=True)
+    summary_stats_dir.mkdir(parents=True, exist_ok=True)
 
     train_data = pd.read_csv(training_data)
 
@@ -41,7 +49,7 @@ def main(training_data, save_to):
     )
 
     summary_stats.to_csv(
-        output_dir / "summary_stats.csv", index=False
+        summary_stats_dir / "summary_stats.csv", index=False
     )
 
     # Flipper length boxplot
@@ -53,7 +61,7 @@ def main(training_data, save_to):
     ).properties(title="Flipper Length by Penguin Species")
 
     flipper_chart.save(
-        output_dir / "flipper_length_boxplot.png"
+        figure_dir / "flipper_length_boxplot.png"
     )
 
     # Body mass boxplot
@@ -65,7 +73,7 @@ def main(training_data, save_to):
     ).properties(title="Body Mass by Penguin Species")
 
     mass_chart.save(
-        output_dir / "body_mass_boxplot.png"
+        figure_dir / "body_mass_boxplot.png"
     )
 
     print("Exploratory analysis completed.")

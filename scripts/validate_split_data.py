@@ -6,8 +6,7 @@ from sklearn.model_selection import train_test_split
 
 """Clean and validate the raw penguin data, and split it in two.
 
-Clean the Palmer Penguins dataset by selecting relevant columns,
-removing missing values, and splitting it into training and test sets
+Clean the Palmer Penguins dataset and validate it, then split it into training and test sets
 
 TODO: Add description of the validation checks performed on the data.
 """
