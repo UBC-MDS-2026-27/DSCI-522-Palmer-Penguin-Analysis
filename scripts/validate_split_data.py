@@ -7,7 +7,7 @@ Validation checks (the script stops with an error if any check fails):
  1. Correct data file format: a .csv that parses into multiple columns.
  2. Correct column names: species, flipper_length_mm and body_mass_g exist.
  3. No empty observations: no row with all analysis columns missing.
- 4. Missingness not beyond threshold: at most 5% missing per analysis column.
+ 4. Missingness not beyond threshold: under 5% missing per analysis column.
  5. Correct data types: species is text; flipper_length_mm and body_mass_g are numeric.
  6. No duplicate observations: no fully duplicated rows in the raw data.
  7. No outliers: flipper_length_mm within 170-235 mm, body_mass_g within 2500-6500 g.
@@ -54,7 +54,7 @@ def column_types(d):
 
 # validation check 2: correct column names: species, flipper_length_mm and body_mass_g exist
 # validation check 3: no empty observations (no row with all analysis columns missing)
-# validation check 4: missingness not beyond threshold: at most 5% missing per analysis column
+# validation check 4: missingness not beyond threshold (error once 5% or more of an analysis column is missing)
 # validation check 5: correct data types (species is text; flipper_length_mm and body_mass_g are numeric)
 # validation check 6: no duplicate observations (no fully duplicated rows across all raw columns)
 # validation check 7: no outliers (flipper_length_mm in 170-235 mm; body_mass_g in 2500-6500 g)
@@ -72,11 +72,10 @@ def validate_raw(df, report_path):
             value=len(ANALYSIS_COLS),
             pre=lambda d: d.assign(n_missing=d[ANALYSIS_COLS].isna().sum(axis=1)),
         )
-        # 4. missingness not beyond threshold (at most 5% missing per column)
-        .col_vals_le(
+        # 4. missingness not beyond threshold (error once 5% of a column is missing)
+        .col_vals_not_null(
             columns=ANALYSIS_COLS,
-            value=MAX_MISSING_FRAC,
-            pre=lambda d: d[ANALYSIS_COLS].isna().mean().to_frame().T,
+            thresholds=pb.Thresholds(error=MAX_MISSING_FRAC),
         )
         # 5. correct data types in each column
         .col_vals_eq(
