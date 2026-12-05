@@ -23,6 +23,7 @@ from pathlib import Path
 from sklearn.model_selection import train_test_split
 
 import pointblank as pb
+import numpy as np
 
 TARGET = "species"
 FEATURES = ["flipper_length_mm", "body_mass_g"]
@@ -99,43 +100,33 @@ def validate_raw(df, report_path):
     )
     stop_if_failed(validation, report_path)
 
-# helper function for validation checks 10 and 11
-def abs_corr_pairs(corr, rows, cols):
-    """One-row table of |correlation| for each (row, col) pair, skipping self-pairs and repeats."""
-    pairs = {}
-    for r in rows:
-        for c in cols:
-            if r == c or f"{c}__{r}" in pairs:
-                continue
-            pairs[f"{r}__{c}"] = abs(corr.loc[r, c])
-    return pd.DataFrame([pairs])
-
-
 # validation check 10: no anomalous target-feature correlations (|r| < 0.95, training data only)
 # validation check 11: no anomalous feature-feature correlations (|r| < 0.95, training data only)
 def validate_train_correlations(train_df, report_path):
     """Checklist items 10-11 on the TRAINING data only (after the split), to avoid leaking test data."""
-    # species is categorical, so one-hot encode it to correlate it with the features
-    dummies = pd.get_dummies(train_df[TARGET], prefix=TARGET, dtype=float)
-    combined = pd.concat([train_df[FEATURES], dummies], axis=1)
-    corr = combined.corr()
 
-    target_feature = abs_corr_pairs(corr, list(dummies.columns), FEATURES)
-    feature_feature = abs_corr_pairs(corr, FEATURES, FEATURES)
+    def max_target_feature_corr(d):
+        # .corr() fails on text, so turn species into one 0/1 column per species first
+        is_species = pd.get_dummies(d[TARGET], dtype=int)
+        return max(d[FEATURES].corrwith(is_species[s]).abs().max() for s in is_species.columns)
+
+    def max_feature_feature_corr(d):
+        corr = d[FEATURES].corr().abs()
+        off_diagonal = corr.where(~np.eye(len(corr), dtype=bool))  # ignore each feature with itself
+        return off_diagonal.max().max()
 
     validation = (
-        pb.Validate(data=train_df, tbl_name="penguins_train", label="Training data correlation checks", thresholds=STOP_ON_ANY_FAILURE)
+        pb.Validate(data=train_df, tbl_name="penguins_train", label="Training data correlation checks",
+                    thresholds=STOP_ON_ANY_FAILURE)
         # 10. no anomalous target-feature correlations
-        .col_vals_lt(
-            columns=list(target_feature.columns),
-            value=MAX_ABS_CORR,
-            pre=lambda d: target_feature,
+        .specially(
+            expr=lambda d: [bool(max_target_feature_corr(d) < MAX_ABS_CORR)],
+            brief="All target-feature |r| < 0.95",
         )
         # 11. no anomalous feature-feature correlations
-        .col_vals_lt(
-            columns=list(feature_feature.columns),
-            value=MAX_ABS_CORR,
-            pre=lambda d: feature_feature,
+        .specially(
+            expr=lambda d: [bool(max_feature_feature_corr(d) < MAX_ABS_CORR)],
+            brief="All feature-feature |r| < 0.95",
         )
         .interrogate()
     )
