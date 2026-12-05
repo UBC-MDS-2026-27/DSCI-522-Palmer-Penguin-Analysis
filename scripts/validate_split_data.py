@@ -9,6 +9,7 @@ Validation checks (the script stops with an error if any check fails):
  3. No empty observations: no row with all analysis columns missing.
  4. Missingness not beyond threshold: at most 5% missing per analysis column.
  5. Correct data types: species is text; flipper_length_mm and body_mass_g are numeric.
+ 6. No duplicate observations: no fully duplicated rows in the raw data.
 """
 
 import click
@@ -45,6 +46,7 @@ def column_types(d):
 # validation check 3: no empty observations (no row with all analysis columns missing)
 # validation check 4: missingness not beyond threshold: at most 5% missing per analysis column
 # validation check 5: correct data types (species is text; flipper_length_mm and body_mass_g are numeric)
+# validation check 6: no duplicate observations (no fully duplicated rows across all raw columns)
 def validate_raw(df, report_path):
     """Checklist items 2-5 on the raw data (before cleaning and splitting)."""
     validation = (
@@ -69,6 +71,8 @@ def validate_raw(df, report_path):
             value=1,
             pre=column_types,
         )
+        # 6. no duplicate observations
+        .rows_distinct()
         .interrogate()
     )
     stop_if_failed(validation, report_path)
