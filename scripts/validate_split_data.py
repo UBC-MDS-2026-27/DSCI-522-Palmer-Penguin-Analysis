@@ -65,11 +65,10 @@ def validate_raw(df, report_path):
         pb.Validate(data=df, tbl_name="penguins_raw", label="Raw penguin data checks", thresholds=STOP_ON_ANY_FAILURE)
         # 2. correct column names
         .col_exists(columns=ANALYSIS_COLS)
-        # 3. no empty observations
-        .col_vals_lt(
-            columns="n_missing",
-            value=len(ANALYSIS_COLS),
-            pre=lambda d: d.assign(n_missing=d[ANALYSIS_COLS].isna().sum(axis=1)),
+        # 3. no empty observations (rows_complete() would be too strict, so a custom check)
+        .specially(
+            expr=lambda d: [not d[ANALYSIS_COLS].isna().all(axis=1).any()],
+            brief="No row has all analysis columns missing",
         )
         # 4. missingness not beyond threshold (error once 5% of a column is missing)
         .col_vals_not_null(
