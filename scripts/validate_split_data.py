@@ -35,6 +35,9 @@ MAX_ABS_CORR = 0.95
 # any single failing row puts a step in the "error" state
 STOP_ON_ANY_FAILURE = pb.Thresholds(error=1)
 
+# pandas 3 stores text columns as "str"; older versions use "object"
+TEXT_DTYPE = "str" if int(pd.__version__.split(".")[0]) >= 3 else "object"
+
 def stop_if_failed(validation, report_path):
     """Save the pointblank report, then stop the script if any step reached its error threshold."""
     report_path = Path(report_path)
@@ -43,25 +46,21 @@ def stop_if_failed(validation, report_path):
     # pointblank only reports failures; this line makes it stop the script
     validation.assert_below_threshold(level="error")
 
-# helper function for validation check 5
-def column_types(d):
-    """One-row table: 1 if a column has the expected type, else 0."""
-    return pd.DataFrame([{
-        "species_is_text": int(pd.api.types.is_string_dtype(d[TARGET])),
-        "flipper_length_mm_is_numeric": int(pd.api.types.is_numeric_dtype(d["flipper_length_mm"])),
-        "body_mass_g_is_numeric": int(pd.api.types.is_numeric_dtype(d["body_mass_g"])),
-    }])
-
 # validation check 2: correct column names: species, flipper_length_mm and body_mass_g exist
 # validation check 3: no empty observations (no row with all analysis columns missing)
 # validation check 4: missingness not beyond threshold (error once 5% or more of an analysis column is missing)
-# validation check 5: correct data types (species is text; flipper_length_mm and body_mass_g are numeric)
+# validation check 5: correct data types (species is text; flipper_length_mm and body_mass_g are float64)
 # validation check 6: no duplicate observations (no fully duplicated rows across all raw columns)
 # validation check 7: no outliers (flipper_length_mm in 170-235 mm; body_mass_g in 2500-6500 g)
 # validation check 8: correct category levels (species is only Adelie, Chinstrap or Gentoo, with more than one level)
 # validation check 9: target follows expected distribution (each species makes up 10-60% of observations)
 def validate_raw(df, report_path):
     """Checklist items 2-9 on the raw data (before cleaning and splitting)."""
+    schema = pb.Schema(columns=[
+        (TARGET, TEXT_DTYPE),
+        ("flipper_length_mm", "float64"),
+        ("body_mass_g", "float64"),
+    ])
     validation = (
         pb.Validate(data=df, tbl_name="penguins_raw", label="Raw penguin data checks", thresholds=STOP_ON_ANY_FAILURE)
         # 2. correct column names
@@ -78,11 +77,7 @@ def validate_raw(df, report_path):
             thresholds=pb.Thresholds(error=MAX_MISSING_FRAC),
         )
         # 5. correct data types in each column
-        .col_vals_eq(
-            columns=["species_is_text", "flipper_length_mm_is_numeric", "body_mass_g_is_numeric"],
-            value=1,
-            pre=column_types,
-        )
+        .col_schema_match(schema=schema, complete=False, in_order=False)
         # 6. no duplicate observations
         .rows_distinct()
         # 7. no outliers or anomalous values
