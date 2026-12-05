@@ -12,6 +12,7 @@ Validation checks (the script stops with an error if any check fails):
  6. No duplicate observations: no fully duplicated rows in the raw data.
  7. No outliers: flipper_length_mm within 170-235 mm, body_mass_g within 2500-6500 g.
  8. Correct category levels: species is only Adelie, Chinstrap or Gentoo, and has more than one level.
+ 9. Target distribution: each species makes up 10-60% of observations.
 """
 
 import click
@@ -52,6 +53,7 @@ def column_types(d):
 # validation check 6: no duplicate observations (no fully duplicated rows across all raw columns)
 # validation check 7: no outliers (flipper_length_mm in 170-235 mm; body_mass_g in 2500-6500 g)
 # validation check 8: correct category levels (species is only Adelie, Chinstrap or Gentoo, with more than one level)
+# validation check 9: target follows expected distribution (each species makes up 10-60% of observations)
 def validate_raw(df, report_path):
     """Checklist items 2-7 on the raw data (before cleaning and splitting)."""
     validation = (
@@ -83,11 +85,18 @@ def validate_raw(df, report_path):
         .col_vals_between(columns="body_mass_g", left=2500, right=6500, na_pass=True)
         # 8. correct category levels (no string mismatches)
         .col_vals_in_set(columns=TARGET, set=SPECIES_LEVELS)
-        # 8. ...and no single-value categories
+        # 8. and no single-value categories
         .col_vals_gt(
             columns=TARGET,
             value=1,
             pre=lambda d: d[[TARGET]].nunique().to_frame().T,
+        )
+        # 9. target follows expected distribution (each species is 10-60% of observations)
+        .col_vals_between(
+            columns=SPECIES_LEVELS,
+            left=0.10,
+            right=0.60,
+            pre=lambda d: d[TARGET].value_counts(normalize=True).to_frame().T,
         )
         .interrogate()
     )
