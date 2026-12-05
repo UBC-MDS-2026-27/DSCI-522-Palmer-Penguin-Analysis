@@ -4,6 +4,8 @@ import pandas as pd
 from pathlib import Path
 from sklearn.model_selection import train_test_split
 
+import pointblank as pb
+
 """Clean and validate the raw penguin data, and split it in two.
 
 Clean the Palmer Penguins dataset and validate it, then split it into training and test sets
