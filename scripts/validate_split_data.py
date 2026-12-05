@@ -12,7 +12,32 @@ Clean the Palmer Penguins dataset and validate it, then split it into training a
 
 Validation checks (the script stops with an error if any check fails):
  1. Correct data file format: a .csv that parses into multiple columns.
+ 2. Correct column names: species, flipper_length_mm and body_mass_g exist.
 """
+
+TARGET = "species"
+FEATURES = ["flipper_length_mm", "body_mass_g"]
+ANALYSIS_COLS = [TARGET] + FEATURES
+
+
+def stop_if_failed(validation, report_path):
+    """Save the pointblank report, then stop the script if any check failed."""
+    report_path = Path(report_path)
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(validation.get_tabular_report().as_raw_html())
+    if not validation.all_passed():
+        raise ValueError(f"Data validation failed. See {report_path} for which checks failed.")
+
+# validation check 2: correct column names: species, flipper_length_mm and body_mass_g exist
+def validate_raw(df, report_path):
+    """Checklist 2 on the raw data (before cleaning and splitting)."""
+    validation = (
+        pb.Validate(data=df, tbl_name="penguins_raw", label="Raw penguin data checks")
+        # 2. Correct column names
+        .col_exists(columns=ANALYSIS_COLS)
+        .interrogate()
+    )
+    stop_if_failed(validation, report_path)
 
 # validation check 1: correct data file format
 def check_file_format(path):
@@ -55,6 +80,7 @@ def main(raw_data, data_to, seed):
 
     # Load raw data
     data = check_file_format(raw_data)
+    validate_raw(data, "results/validation/raw_data_validation.html")
 
     # Select relevant columns and remove missing values
     data = data[
