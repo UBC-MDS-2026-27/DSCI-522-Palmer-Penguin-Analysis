@@ -8,6 +8,7 @@ Validation checks (the script stops with an error if any check fails):
  2. Correct column names: species, flipper_length_mm and body_mass_g exist.
  3. No empty observations: no row with all analysis columns missing.
  4. Missingness not beyond threshold: at most 5% missing per analysis column.
+ 5. Correct data types: species is text; flipper_length_mm and body_mass_g are numeric.
 """
 
 import click
@@ -31,13 +32,21 @@ def stop_if_failed(validation, report_path):
     if not validation.all_passed():
         raise ValueError(f"Data validation failed. See {report_path} for which checks failed.")
 
-
+# helper function for validation check 5
+def column_types(d):
+    """One-row table: 1 if a column has the expected type, else 0."""
+    return pd.DataFrame([{
+        "species_is_text": int(pd.api.types.is_string_dtype(d[TARGET])),
+        "flipper_length_mm_is_numeric": int(pd.api.types.is_numeric_dtype(d["flipper_length_mm"])),
+        "body_mass_g_is_numeric": int(pd.api.types.is_numeric_dtype(d["body_mass_g"])),
+    }])
 
 # validation check 2: correct column names: species, flipper_length_mm and body_mass_g exist
 # validation check 3: no empty observations (no row with all analysis columns missing)
-# validation check 4: missingness not beyond threshold: at most 5% missing per analysis column.
+# validation check 4: missingness not beyond threshold: at most 5% missing per analysis column
+# validation check 5: correct data types (species is text; flipper_length_mm and body_mass_g are numeric)
 def validate_raw(df, report_path):
-    """Checklist items 2-4 on the raw data (before cleaning and splitting)."""
+    """Checklist items 2-5 on the raw data (before cleaning and splitting)."""
     validation = (
         pb.Validate(data=df, tbl_name="penguins_raw", label="Raw penguin data checks")
         # 2. correct column names
@@ -53,7 +62,14 @@ def validate_raw(df, report_path):
             columns=ANALYSIS_COLS,
             value=MAX_MISSING_FRAC,
             pre=lambda d: d[ANALYSIS_COLS].isna().mean().to_frame().T,
-        ).interrogate()
+        )
+        # 5. correct data types in each column
+        .col_vals_eq(
+            columns=["species_is_text", "flipper_length_mm_is_numeric", "body_mass_g_is_numeric"],
+            value=1,
+            pre=column_types,
+        )
+        .interrogate()
     )
     stop_if_failed(validation, report_path)
 
