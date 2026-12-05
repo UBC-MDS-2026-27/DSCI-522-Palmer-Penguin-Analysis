@@ -13,6 +13,7 @@ Validation checks (the script stops with an error if any check fails):
  7. No outliers: flipper_length_mm within 170-235 mm, body_mass_g within 2500-6500 g.
  8. Correct category levels: species is only Adelie, Chinstrap or Gentoo, and has more than one level.
  9. Target distribution: each species makes up 10-60% of observations.
+ 10. Target-feature correlations (training data only): |r| < 0.95.
 """
 
 import click
@@ -28,6 +29,7 @@ ANALYSIS_COLS = [TARGET] + FEATURES
 
 MAX_MISSING_FRAC = 0.05
 SPECIES_LEVELS = ["Adelie", "Chinstrap", "Gentoo"]
+MAX_ABS_CORR = 0.95
 
 def stop_if_failed(validation, report_path):
     """Save the pointblank report, then stop the script if any check failed."""
@@ -102,6 +104,40 @@ def validate_raw(df, report_path):
     )
     stop_if_failed(validation, report_path)
 
+# helper function for validation checks 10 and 11
+def abs_corr_pairs(corr, rows, cols):
+    """One-row table of |correlation| for each (row, col) pair, skipping self-pairs and repeats."""
+    pairs = {}
+    for r in rows:
+        for c in cols:
+            if r == c or f"{c}__{r}" in pairs:
+                continue
+            pairs[f"{r}__{c}"] = abs(corr.loc[r, c])
+    return pd.DataFrame([pairs])
+
+
+# validation check 10: no anomalous target-feature correlations (|r| < 0.95, training data only)
+def validate_train_correlations(train_df, report_path):
+    """Checklist items 10-11 on the TRAINING data only (after the split), to avoid leaking test data."""
+    # species is categorical, so one-hot encode it to correlate it with the features
+    dummies = pd.get_dummies(train_df[TARGET], prefix=TARGET, dtype=float)
+    combined = pd.concat([train_df[FEATURES], dummies], axis=1)
+    corr = combined.corr()
+
+    target_feature = abs_corr_pairs(corr, list(dummies.columns), FEATURES)
+
+    validation = (
+        pb.Validate(data=train_df, tbl_name="penguins_train", label="Training data correlation checks")
+        # 10. no anomalous target-feature correlations
+        .col_vals_lt(
+            columns=list(target_feature.columns),
+            value=MAX_ABS_CORR,
+            pre=lambda d: target_feature,
+        )
+        .interrogate()
+    )
+    stop_if_failed(validation, report_path)
+
 # validation check 1: correct data file format
 def check_file_format(path):
     """Checklist 1: correct data file format. Must pass before pointblank can read the data"""
@@ -157,6 +193,9 @@ def main(raw_data, data_to, seed):
         random_state=seed,
         stratify=data["species"],
     )
+
+    # Correlation checks on training data only
+    validate_train_correlations(train_data, "results/validation/train_correlation_validation.html")
 
     # Save processed datasets
     data.to_csv(output_dir / "penguins_cleaned.csv", index=False)
