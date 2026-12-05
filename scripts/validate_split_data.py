@@ -11,6 +11,7 @@ Validation checks (the script stops with an error if any check fails):
  5. Correct data types: species is text; flipper_length_mm and body_mass_g are numeric.
  6. No duplicate observations: no fully duplicated rows in the raw data.
  7. No outliers: flipper_length_mm within 170-235 mm, body_mass_g within 2500-6500 g.
+ 8. Correct category levels: species is only Adelie, Chinstrap or Gentoo, and has more than one level.
 """
 
 import click
@@ -25,6 +26,7 @@ FEATURES = ["flipper_length_mm", "body_mass_g"]
 ANALYSIS_COLS = [TARGET] + FEATURES
 
 MAX_MISSING_FRAC = 0.05
+SPECIES_LEVELS = ["Adelie", "Chinstrap", "Gentoo"]
 
 def stop_if_failed(validation, report_path):
     """Save the pointblank report, then stop the script if any check failed."""
@@ -49,6 +51,7 @@ def column_types(d):
 # validation check 5: correct data types (species is text; flipper_length_mm and body_mass_g are numeric)
 # validation check 6: no duplicate observations (no fully duplicated rows across all raw columns)
 # validation check 7: no outliers (flipper_length_mm in 170-235 mm; body_mass_g in 2500-6500 g)
+# validation check 8: correct category levels (species is only Adelie, Chinstrap or Gentoo, with more than one level)
 def validate_raw(df, report_path):
     """Checklist items 2-7 on the raw data (before cleaning and splitting)."""
     validation = (
@@ -78,6 +81,14 @@ def validate_raw(df, report_path):
         # 7. no outliers or anomalous values
         .col_vals_between(columns="flipper_length_mm", left=170, right=235, na_pass=True)
         .col_vals_between(columns="body_mass_g", left=2500, right=6500, na_pass=True)
+        # 8. correct category levels (no string mismatches)
+        .col_vals_in_set(columns=TARGET, set=SPECIES_LEVELS)
+        # 8. ...and no single-value categories
+        .col_vals_gt(
+            columns=TARGET,
+            value=1,
+            pre=lambda d: d[[TARGET]].nunique().to_frame().T,
+        )
         .interrogate()
     )
     stop_if_failed(validation, report_path)
