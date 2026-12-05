@@ -10,8 +10,22 @@ import pointblank as pb
 
 Clean the Palmer Penguins dataset and validate it, then split it into training and test sets
 
-TODO: Add description of the validation checks performed on the data.
+Validation checks (the script stops with an error if any check fails):
+ 1. Correct data file format: a .csv that parses into multiple columns.
 """
+
+# validation check 1: correct data file format
+def check_file_format(path):
+    """Checklist 1: correct data file format. Must pass before pointblank can read the data"""
+    if Path(path).suffix.lower() != ".csv":
+        raise ValueError(f"Expected a .csv file, got: {path}")
+    try:
+        df = pd.read_csv(path)
+    except Exception as e:
+        raise ValueError(f"Could not read {path} as a CSV: {e}")
+    if df.shape[1] < 2:
+        raise ValueError(f"{path} parsed into a single column: wrong format or delimiter?")
+    return df
 
 @click.command()
 @click.option(
@@ -40,7 +54,7 @@ def main(raw_data, data_to, seed):
     output_dir.mkdir(parents=True, exist_ok=True)
 
     # Load raw data
-    data = pd.read_csv(raw_data)
+    data = check_file_format(raw_data)
 
     # Select relevant columns and remove missing values
     data = data[
