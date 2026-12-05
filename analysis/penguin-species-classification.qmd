@@ -15,20 +15,6 @@ execute:
   echo: false
 ---
 
-<!--
-This report contains NO analysis code. It only reads files saved by scripts/:
-  - results/summary_stats.csv          -> Table 1 (Commit 1)
-  - results/flipper_length_boxplot.png -> Figure 1 (Commit 1)
-  - results/body_mass_boxplot.png      -> Figure 2 (Commit 1)
-  - results/test_metrics.csv           -> Table 2 (Commit 2)
-  - results/confusion_matrices.png     -> Figure 3 (Commit 2)
-Model Training: no pipeline fitting chunks.
-Model Evaluation: no metrics computation chunk.
-Results: only displays test_metrics.csv + confusion_matrices.png.
-File lives in analysis/, so paths are ../results/.
-Run the scripts in order (see README) before rendering.
--->
-
 ```{python}
 #| include: false
 import pandas as pd
@@ -36,7 +22,7 @@ import pandas as pd
 
 # Summary
 
-In this analysis, we ask whether flipper length or body mass more accurately classifies penguin species (Adélie, Chinstrap, or Gentoo). To answer this, we built two classification models using the logistic regression algorithm, each of which independently used one of these body measurements from penguins in the Palmer Archipelago region to predict species. On an unseen test data set, the flipper length model outperformed the body mass model on every metric, with an overall accuracy of 0.837 compared with 0.744, and a macro F1-score of 0.715 compared with 0.561. For both models, macro recall and F1-score were well below overall accuracy, meaning that performance was uneven across species: Gentoo penguins, which are noticeably larger, were easy to identify, while the similarly sized Adélie and Chinstrap penguins were often confused. These results suggest that a stable structural trait such as flipper length captures species differences better than body mass, which varies with a penguin's condition. As a result, although flipper length is the more informative of the two measurements, we do not believe that either one alone is enough to reliably distinguish all three species. Our analysis is also limited by its small, imbalanced data set (only 68 Chinstrap penguins), collected from a single region over three breeding seasons, so the results may not generalise to other populations or years. Further research combining several measurements, such as bill length and depth, is needed to separate Adélie and Chinstrap penguins more reliably.
+In this analysis, we ask whether flipper length or body mass more accurately classifies penguin species (Adélie, Chinstrap, or Gentoo). To answer this, we built two classification models using the logistic regression algorithm, each of which independently used one of these body measurements from penguins in the Palmer Archipelago region to predict species. On an unseen test data set, the flipper length model outperformed the body mass model on every metric, with an overall accuracy of 0.826 compared with 0.744, and a macro F1-score of 0.701 compared with 0.556. For both models, macro recall and F1-score were well below overall accuracy, meaning that performance was uneven across species: Gentoo penguins, which are noticeably larger, were easy to identify, while the similarly sized Adélie and Chinstrap penguins were often confused. These results suggest that a stable structural trait such as flipper length captures species differences better than body mass, which varies with a penguin's condition. As a result, although flipper length is the more informative of the two measurements, we do not believe that either one alone is enough to reliably distinguish all three species. Our analysis is also limited by its small, imbalanced data set (only 68 Chinstrap penguins), collected from a single region over three breeding seasons, so the results may not generalise to other populations or years. Further research combining several measurements, such as bill length and depth, is needed to separate Adélie and Chinstrap penguins more reliably.
 
 # Introduction
 
@@ -87,19 +73,31 @@ We explored the training data to understand how flipper length and body mass var
 ```{python}
 #| label: tbl-summary-stats
 #| tbl-cap: "Number of penguins, mean and standard deviation (SD) of flipper length and body mass for each species in the training set."
-summary_stats = pd.read_csv("../results/summary_stats.csv")
-summary_stats.style.hide(axis="index").format(precision=2)
+summary_stats = pd.read_csv("../results/tables/summary_stats.csv").rename(columns={
+    "species": "Species",
+    "Number_of_Penguins": "Number of Penguins",
+    "Mean_Flipper_Length": "Mean Flipper Length (mm)",
+    "SD_Flipper_Length": "SD Flipper Length (mm)",
+    "Mean_Body_Mass": "Mean Body Mass (g)",
+    "SD_Body_Mass": "SD Body Mass (g)",
+})
+summary_stats.style.hide(axis="index").format({
+    "Mean Flipper Length (mm)": "{:.2f}",
+    "SD Flipper Length (mm)": "{:.2f}",
+    "Mean Body Mass (g)": "{:.2f}",
+    "SD Body Mass (g)": "{:.2f}",
+})
 ```
 
-![Flipper length of penguins in the training set, by species.](../results/flipper_length_boxplot.png){#fig-penguin-flipper-length}
+![Flipper length of penguins in the training set, by species.](../results/figures/flipper_length_boxplot.png){#fig-penguin-flipper-length}
 
-![Body mass of penguins in the training set, by species.](../results/body_mass_boxplot.png){#fig-penguin-body-mass}
+![Body mass of penguins in the training set, by species.](../results/figures/body_mass_boxplot.png){#fig-penguin-body-mass}
 
 To investigate whether flipper length or body mass is more effective at classifying penguin species, we compared the mean and standard deviation of each feature across the three species (@tbl-summary-stats).
 
-Gentoo penguins have the longest mean flipper length (217.45 mm) and the highest mean body mass (5100.27 g), making them distinct from the other two species (@fig-penguin-flipper-length and @fig-penguin-body-mass). In contrast, Adélie and Chinstrap penguins have more similar measurements, with mean flipper lengths of 189.77 mm and 196.41 mm, and mean body masses of 3700.44 g and 3745.10 g, respectively.
+Gentoo penguins have the longest mean flipper length (217.59 mm) and the highest mean body mass (5080.43 g), making them distinct from the other two species (@fig-penguin-flipper-length and @fig-penguin-body-mass). In contrast, Adélie and Chinstrap penguins have more similar measurements, with mean flipper lengths of 189.80 mm and 195.92 mm, and mean body masses of 3688.50 g and 3733.33 g, respectively.
 
-Flipper length has relatively low within-species variability (standard deviations ranging from 6.41 to 7.48 mm), while body mass shows greater variability (standard deviations ranging from 415.03 to 508.32 g). This suggests that flipper length may provide more consistent information for distinguishing species. However, the summary statistics alone cannot determine which feature classifies species more accurately, particularly for Adélie and Chinstrap penguins, whose measurements overlap.
+Flipper length has relatively low within-species variability (standard deviations ranging from 6.35 to 7.53 mm), while body mass shows greater variability (standard deviations ranging from 390.69 to 521.74 g). This suggests that flipper length may provide more consistent information for distinguishing species. However, the summary statistics alone cannot determine which feature classifies species more accurately, particularly for Adélie and Chinstrap penguins, whose measurements overlap.
 
 Therefore, we will compare the classification performance of models using flipper length and body mass separately, and evaluate their accuracy to determine which feature better predicts penguin species.
 
@@ -133,7 +131,13 @@ To evaluate whether flipper length or body mass more accurately classifies pengu
 ```{python}
 #| label: tbl-model-results
 #| tbl-cap: "Held-out test set classification performance comparing single-predictor logistic regression models using flipper length versus body mass across overall accuracy and macro averaged precision, recall, and F1-score."
-results_table = pd.read_csv("../results/test_metrics.csv")
+results_table = pd.read_csv("../results/tables/model_comparison.csv").rename(columns={
+    "model": "Model",
+    "accuracy": "Overall Accuracy",
+    "precision": "Macro Precision",
+    "recall": "Macro Recall",
+    "f1_score": "Macro F1-Score",
+})
 results_table.style.hide(axis="index").format({
     "Overall Accuracy": "{:.3f}",
     "Macro Precision": "{:.3f}",
@@ -142,19 +146,19 @@ results_table.style.hide(axis="index").format({
 })
 ```
 
-As shown in @tbl-model-results, flipper length outperformed body mass across every evaluation metric. The flipper length classifier achieved an overall test accuracy of 0.837 and a macro-averaged F1-score of 0.715, compared to an overall accuracy of 0.744 and a macro-averaged F1-score of 0.561 for the body mass classifier.
+As shown in @tbl-model-results, flipper length outperformed body mass across every evaluation metric. The flipper length classifier achieved an overall test accuracy of 0.826 and a macro-averaged F1-score of 0.701, compared to an overall accuracy of 0.744 and a macro-averaged F1-score of 0.556 for the body mass classifier.
 
-![Side-by-side confusion matrices comparing actual versus predicted penguin species on the held-out test set for the flipper length logistic regression model (left) and the body mass logistic regression model (right).](../results/confusion_matrices.png){#fig-confusion-matrix}
+![Side-by-side confusion matrices comparing actual versus predicted penguin species on the held-out test set for the flipper length logistic regression model (left) and the body mass logistic regression model (right).](../results/figures/confusion_matrices.png){#fig-confusion-matrix}
 
 @fig-confusion-matrix illustrates how each predictor separates the three penguin species on the test set. Both models reliably identified Gentoo penguins, reflecting their noticeably longer flippers and larger body mass relative to the other two species. However, substantial overlap between Adélie and Chinstrap penguins limited single feature classification performance, with the body mass model misclassifying almost all Chinstrap penguins as Adélie, whereas flipper length provided moderately stronger separation between those two smaller species.
 
 # Discussion
 
-*Pygoscelis adeliae* (Adélie), *Pygoscelis papua* (Gentoo), and *Pygoscelis antarcticus* (Chinstrap) are three species of brush-tailed penguins residing in the Antarctic. Using the Palmer Penguins dataset (Horst et al., 2022), we considered which trait (flipper length or body mass) is a better predictive feature to classify a penguin’s species.
+*Pygoscelis adeliae* (Adélie), *Pygoscelis papua* (Gentoo), and *Pygoscelis antarcticus* (Chinstrap) are three species of brush-tailed penguins residing in the Antarctic. Using the Palmer Penguins dataset (Horst et al., 2022), we considered which trait (flipper length or body mass) is a better predictive feature to classify a penguin's species.
 
 Prior to fitting the model, we expected flipper length to be a better predictor of penguin species. This was because biologically, flippers are more distinct anatomical structures of a penguin that can mark evolutionary ancestry (hence species differentiation), compared to a flexible trait like body mass (Bels et al., 2026). Also, our exploratory data analysis showed a large overlap in the body mass of Adélie and Chinstrap penguins, and we expected the machine learning model to have a harder time distinguishing between those two species.
 
-Our held-out test set results with logistic regression demonstrate that flipper length is a substantially stronger single predictor of Palmer penguin species than body mass. Flipper length achieved an overall test accuracy of 0.837 and a macro-averaged F1-score of 0.715 compared to 0.744 accuracy and a 0.561 macro-averaged F1-score for body mass. This performance gap aligns with biological differences between structural skeletal traits and pliable physiological traits in the seabirds.  Once adult penguins reach maturity, flipper length typically remains relatively stable across the breeding season, providing a consistent morphological signal across species. By contrast, body mass can fluctuate considerably depending on recent foraging success, fasting during incubation, and parental provisioning duties (Gorman et al., 2014), introducing within species variance that blurs decision boundaries in a single-predictor logistic regression model.
+Our held-out test set results with logistic regression demonstrate that flipper length is a substantially stronger single predictor of Palmer penguin species than body mass. Flipper length achieved an overall test accuracy of 0.826 and a macro-averaged F1-score of 0.701 compared to 0.744 accuracy and a 0.556 macro-averaged F1-score for body mass. This performance gap aligns with biological differences between structural skeletal traits and pliable physiological traits in the seabirds.  Once adult penguins reach maturity, flipper length typically remains relatively stable across the breeding season, providing a consistent morphological signal across species. By contrast, body mass can fluctuate considerably depending on recent foraging success, fasting during incubation, and parental provisioning duties (Gorman et al., 2014), introducing within species variance that blurs decision boundaries in a single-predictor logistic regression model.
 
 Examining species-level errors reveals why overall accuracy remained below 0.85 for both single-feature classifiers. Gentoo penguins are noticeably larger in both flipper length and body mass than their congeners in the Palmer Archipelago, allowing both models to identify Gentoo individuals with high reliability. However, Adélie and Chinstrap penguins share very similar body mass distributions, causing the body mass classifier to misclassify nearly all test-set Chinstrap penguins as Adélie. While flipper length separated Adélie and Chinstrap penguins moderately better than body mass, a single linear boundary on one morphological feature cannot fully resolve overlapping measurements between these two smaller species.
 
@@ -172,6 +176,6 @@ Emmerson, L., Walsh, S., & Southwell, C. (2019). Nonbreeder birds at colonies di
 
 Gorman, K. B., Williams, T. D., & Fraser, W. R. (2014). Ecological Sexual Dimorphism and Environmental Variability within a Community of Antarctic Penguins (Genus *Pygoscelis*). *PLOS ONE*, *9*(3), e90081. https://doi.org/10.1371/journal.pone.0090081
 
-Horst, A. M., Hill, A. P., & Gorman, K. B. (2022). Palmer Archipelago Penguins Data in the palmerpenguins R Package—An Alternative to Anderson’s Irises. *The R Journal*, *14*(1), 244–254. https://doi.org/10.32614/RJ-2022-020
+Horst, A. M., Hill, A. P., & Gorman, K. B. (2022). Palmer Archipelago Penguins Data in the palmerpenguins R Package—An Alternative to Anderson's Irises. *The R Journal*, *14*(1), 244–254. https://doi.org/10.32614/RJ-2022-020
 
 Hosmer, D. W., Jr., Lemeshow, S., & Sturdivant, R. X. (2013). Introduction to the Logistic Regression Model. In *Applied Logistic Regression* (3rd ed., pp. 1–33). John Wiley & Sons. https://doi.org/10.1002/9781118548387.ch1
