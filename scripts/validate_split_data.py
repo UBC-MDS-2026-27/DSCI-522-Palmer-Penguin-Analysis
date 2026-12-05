@@ -14,6 +14,7 @@ Validation checks (the script stops with an error if any check fails):
  8. Correct category levels: species is only Adelie, Chinstrap or Gentoo, and has more than one level.
  9. Target distribution: each species makes up 10-60% of observations.
  10. Target-feature correlations (training data only): |r| < 0.95.
+ 11. Feature-feature correlations (training data only): |r| < 0.95.
 """
 
 import click
@@ -57,7 +58,7 @@ def column_types(d):
 # validation check 8: correct category levels (species is only Adelie, Chinstrap or Gentoo, with more than one level)
 # validation check 9: target follows expected distribution (each species makes up 10-60% of observations)
 def validate_raw(df, report_path):
-    """Checklist items 2-7 on the raw data (before cleaning and splitting)."""
+    """Checklist items 2-9 on the raw data (before cleaning and splitting)."""
     validation = (
         pb.Validate(data=df, tbl_name="penguins_raw", label="Raw penguin data checks")
         # 2. correct column names
@@ -117,6 +118,7 @@ def abs_corr_pairs(corr, rows, cols):
 
 
 # validation check 10: no anomalous target-feature correlations (|r| < 0.95, training data only)
+# validation check 11: no anomalous feature-feature correlations (|r| < 0.95, training data only)
 def validate_train_correlations(train_df, report_path):
     """Checklist items 10-11 on the TRAINING data only (after the split), to avoid leaking test data."""
     # species is categorical, so one-hot encode it to correlate it with the features
@@ -125,6 +127,7 @@ def validate_train_correlations(train_df, report_path):
     corr = combined.corr()
 
     target_feature = abs_corr_pairs(corr, list(dummies.columns), FEATURES)
+    feature_feature = abs_corr_pairs(corr, FEATURES, FEATURES)
 
     validation = (
         pb.Validate(data=train_df, tbl_name="penguins_train", label="Training data correlation checks")
@@ -133,6 +136,12 @@ def validate_train_correlations(train_df, report_path):
             columns=list(target_feature.columns),
             value=MAX_ABS_CORR,
             pre=lambda d: target_feature,
+        )
+        # 11. no anomalous feature-feature correlations
+        .col_vals_lt(
+            columns=list(feature_feature.columns),
+            value=MAX_ABS_CORR,
+            pre=lambda d: feature_feature,
         )
         .interrogate()
     )
