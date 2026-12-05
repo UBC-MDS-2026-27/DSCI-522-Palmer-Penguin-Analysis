@@ -32,13 +32,16 @@ MAX_MISSING_FRAC = 0.05
 SPECIES_LEVELS = ["Adelie", "Chinstrap", "Gentoo"]
 MAX_ABS_CORR = 0.95
 
+# any single failing row puts a step in the "error" state
+STOP_ON_ANY_FAILURE = pb.Thresholds(error=1)
+
 def stop_if_failed(validation, report_path):
-    """Save the pointblank report, then stop the script if any check failed."""
+    """Save the pointblank report, then stop the script if any step reached its error threshold."""
     report_path = Path(report_path)
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text(validation.get_tabular_report().as_raw_html())
-    if not validation.all_passed():
-        raise ValueError(f"Data validation failed. See {report_path} for which checks failed.")
+    # pointblank only reports failures; this line makes it stop the script
+    validation.assert_below_threshold(level="error")
 
 # helper function for validation check 5
 def column_types(d):
@@ -60,7 +63,7 @@ def column_types(d):
 def validate_raw(df, report_path):
     """Checklist items 2-9 on the raw data (before cleaning and splitting)."""
     validation = (
-        pb.Validate(data=df, tbl_name="penguins_raw", label="Raw penguin data checks")
+        pb.Validate(data=df, tbl_name="penguins_raw", label="Raw penguin data checks", thresholds=STOP_ON_ANY_FAILURE)
         # 2. correct column names
         .col_exists(columns=ANALYSIS_COLS)
         # 3. no empty observations
@@ -130,7 +133,7 @@ def validate_train_correlations(train_df, report_path):
     feature_feature = abs_corr_pairs(corr, FEATURES, FEATURES)
 
     validation = (
-        pb.Validate(data=train_df, tbl_name="penguins_train", label="Training data correlation checks")
+        pb.Validate(data=train_df, tbl_name="penguins_train", label="Training data correlation checks", thresholds=STOP_ON_ANY_FAILURE)
         # 10. no anomalous target-feature correlations
         .col_vals_lt(
             columns=list(target_feature.columns),
