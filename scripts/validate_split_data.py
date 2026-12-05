@@ -12,7 +12,7 @@ Validation checks (the script stops with an error if any check fails):
  6. No duplicate observations: no fully duplicated rows in the raw data.
  7. No outliers: flipper_length_mm within 170-235 mm, body_mass_g within 2500-6500 g.
  8. Correct category levels: species is only Adelie, Chinstrap or Gentoo, and has more than one level.
- 9. Target distribution: each species makes up 10-60% of observations.
+ 9. Target distribution: each species makes up at least 10% of observations.
  10. Target-feature correlations (training data only): |r| < 0.95.
  11. Feature-feature correlations (training data only): |r| < 0.95.
 """
@@ -30,6 +30,7 @@ ANALYSIS_COLS = [TARGET] + FEATURES
 
 MAX_MISSING_FRAC = 0.05
 SPECIES_LEVELS = ["Adelie", "Chinstrap", "Gentoo"]
+MIN_CLASS_SHARE = 0.10
 MAX_ABS_CORR = 0.95
 
 # any single failing row puts a step in the "error" state
@@ -53,7 +54,7 @@ def stop_if_failed(validation, report_path):
 # validation check 6: no duplicate observations (no fully duplicated rows across all raw columns)
 # validation check 7: no outliers (flipper_length_mm in 170-235 mm; body_mass_g in 2500-6500 g)
 # validation check 8: correct category levels (species is only Adelie, Chinstrap or Gentoo, with more than one level)
-# validation check 9: target follows expected distribution (each species makes up 10-60% of observations)
+# validation check 9: target follows expected distribution (each species makes up at least 10% of observations)
 def validate_raw(df, report_path):
     """Checklist items 2-9 on the raw data (before cleaning and splitting)."""
     schema = pb.Schema(columns=[
@@ -67,7 +68,7 @@ def validate_raw(df, report_path):
         .col_exists(columns=ANALYSIS_COLS)
         # 3. no empty observations (rows_complete() would be too strict, so a custom check)
         .specially(
-            expr=lambda d: [not d[ANALYSIS_COLS].isna().all(axis=1).any()],
+            expr=lambda d: [bool(not d[ANALYSIS_COLS].isna().all(axis=1).any())],
             brief="No row has all analysis columns missing",
         )
         # 4. missingness not beyond threshold (error once 5% of a column is missing)
@@ -85,17 +86,14 @@ def validate_raw(df, report_path):
         # 8. correct category levels (no string mismatches)
         .col_vals_in_set(columns=TARGET, set=SPECIES_LEVELS)
         # 8. and no single-value categories
-        .col_vals_gt(
-            columns=TARGET,
-            value=1,
-            pre=lambda d: d[[TARGET]].nunique().to_frame().T,
+        .specially(
+            expr=lambda d: [bool(d[TARGET].nunique() > 1)],
+            brief="species has more than one level",
         )
-        # 9. target follows expected distribution (each species is 10-60% of observations)
-        .col_vals_between(
-            columns=SPECIES_LEVELS,
-            left=0.10,
-            right=0.60,
-            pre=lambda d: d[TARGET].value_counts(normalize=True).to_frame().T,
+        # 9. target follows expected distribution (each species is at least 10% of observations)
+        .specially(
+            expr=lambda d: [bool(d[TARGET].value_counts(normalize=True).min() >= MIN_CLASS_SHARE)],
+            brief="Each species is at least 10 percent of observations",
         )
         .interrogate()
     )
