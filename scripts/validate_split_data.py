@@ -13,6 +13,7 @@ Clean the Palmer Penguins dataset and validate it, then split it into training a
 Validation checks (the script stops with an error if any check fails):
  1. Correct data file format: a .csv that parses into multiple columns.
  2. Correct column names: species, flipper_length_mm and body_mass_g exist.
+ 3. No empty observations: no row with all analysis columns missing.
 """
 
 TARGET = "species"
@@ -28,14 +29,22 @@ def stop_if_failed(validation, report_path):
     if not validation.all_passed():
         raise ValueError(f"Data validation failed. See {report_path} for which checks failed.")
 
+
+
 # validation check 2: correct column names: species, flipper_length_mm and body_mass_g exist
+# validation check 3: no empty observations: no row with all analysis columns missing
 def validate_raw(df, report_path):
-    """Checklist 2 on the raw data (before cleaning and splitting)."""
+    """Checklist items 2-3 on the raw data (before cleaning and splitting)."""
     validation = (
         pb.Validate(data=df, tbl_name="penguins_raw", label="Raw penguin data checks")
-        # 2. Correct column names
+        # 2. correct column names
         .col_exists(columns=ANALYSIS_COLS)
-        .interrogate()
+        # 3. no empty observations
+        .col_vals_lt(
+            columns="n_missing",
+            value=len(ANALYSIS_COLS),
+            pre=lambda d: d.assign(n_missing=d[ANALYSIS_COLS].isna().sum(axis=1)),
+        ).interrogate()
     )
     stop_if_failed(validation, report_path)
 
