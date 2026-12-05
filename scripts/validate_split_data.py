@@ -10,6 +10,7 @@ Validation checks (the script stops with an error if any check fails):
  4. Missingness not beyond threshold: at most 5% missing per analysis column.
  5. Correct data types: species is text; flipper_length_mm and body_mass_g are numeric.
  6. No duplicate observations: no fully duplicated rows in the raw data.
+ 7. No outliers: flipper_length_mm within 170-235 mm, body_mass_g within 2500-6500 g.
 """
 
 import click
@@ -47,8 +48,9 @@ def column_types(d):
 # validation check 4: missingness not beyond threshold: at most 5% missing per analysis column
 # validation check 5: correct data types (species is text; flipper_length_mm and body_mass_g are numeric)
 # validation check 6: no duplicate observations (no fully duplicated rows across all raw columns)
+# validation check 7: no outliers (flipper_length_mm in 170-235 mm; body_mass_g in 2500-6500 g)
 def validate_raw(df, report_path):
-    """Checklist items 2-5 on the raw data (before cleaning and splitting)."""
+    """Checklist items 2-7 on the raw data (before cleaning and splitting)."""
     validation = (
         pb.Validate(data=df, tbl_name="penguins_raw", label="Raw penguin data checks")
         # 2. correct column names
@@ -73,6 +75,9 @@ def validate_raw(df, report_path):
         )
         # 6. no duplicate observations
         .rows_distinct()
+        # 7. no outliers or anomalous values
+        .col_vals_between(columns="flipper_length_mm", left=170, right=235, na_pass=True)
+        .col_vals_between(columns="body_mass_g", left=2500, right=6500, na_pass=True)
         .interrogate()
     )
     stop_if_failed(validation, report_path)
