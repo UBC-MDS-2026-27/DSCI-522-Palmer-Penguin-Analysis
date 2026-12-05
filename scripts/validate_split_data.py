@@ -1,11 +1,4 @@
 
-import click
-import pandas as pd
-from pathlib import Path
-from sklearn.model_selection import train_test_split
-
-import pointblank as pb
-
 """Clean and validate the raw penguin data, and split it in two.
 
 Clean the Palmer Penguins dataset and validate it, then split it into training and test sets
@@ -14,12 +7,21 @@ Validation checks (the script stops with an error if any check fails):
  1. Correct data file format: a .csv that parses into multiple columns.
  2. Correct column names: species, flipper_length_mm and body_mass_g exist.
  3. No empty observations: no row with all analysis columns missing.
+ 4. Missingness not beyond threshold: at most 5% missing per analysis column.
 """
+
+import click
+import pandas as pd
+from pathlib import Path
+from sklearn.model_selection import train_test_split
+
+import pointblank as pb
 
 TARGET = "species"
 FEATURES = ["flipper_length_mm", "body_mass_g"]
 ANALYSIS_COLS = [TARGET] + FEATURES
 
+MAX_MISSING_FRAC = 0.05
 
 def stop_if_failed(validation, report_path):
     """Save the pointblank report, then stop the script if any check failed."""
@@ -32,9 +34,10 @@ def stop_if_failed(validation, report_path):
 
 
 # validation check 2: correct column names: species, flipper_length_mm and body_mass_g exist
-# validation check 3: no empty observations: no row with all analysis columns missing
+# validation check 3: no empty observations (no row with all analysis columns missing)
+# validation check 4: missingness not beyond threshold: at most 5% missing per analysis column.
 def validate_raw(df, report_path):
-    """Checklist items 2-3 on the raw data (before cleaning and splitting)."""
+    """Checklist items 2-4 on the raw data (before cleaning and splitting)."""
     validation = (
         pb.Validate(data=df, tbl_name="penguins_raw", label="Raw penguin data checks")
         # 2. correct column names
@@ -44,6 +47,12 @@ def validate_raw(df, report_path):
             columns="n_missing",
             value=len(ANALYSIS_COLS),
             pre=lambda d: d.assign(n_missing=d[ANALYSIS_COLS].isna().sum(axis=1)),
+        )
+        # 4. missingness not beyond threshold (at most 5% missing per column)
+        .col_vals_le(
+            columns=ANALYSIS_COLS,
+            value=MAX_MISSING_FRAC,
+            pre=lambda d: d[ANALYSIS_COLS].isna().mean().to_frame().T,
         ).interrogate()
     )
     stop_if_failed(validation, report_path)
