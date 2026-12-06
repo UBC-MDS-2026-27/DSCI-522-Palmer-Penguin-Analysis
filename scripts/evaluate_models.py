@@ -1,4 +1,3 @@
-
 """
 Evaluate penguin classification models.
 
@@ -20,6 +19,7 @@ from sklearn.metrics import (
     confusion_matrix,
 )
 
+
 def build_cm_df(y_true, y_pred, model_label, species_order):
     """Build a dataframe containing confusion matrix counts."""
 
@@ -33,14 +33,17 @@ def build_cm_df(y_true, y_pred, model_label, species_order):
 
     for i, actual in enumerate(species_order):
         for j, predicted in enumerate(species_order):
-            rows.append({
-                "Model": model_label,
-                "Actual Species": actual,
-                "Predicted Species": predicted,
-                "Count": int(cm[i, j]),
-            })
+            rows.append(
+                {
+                    "Model": model_label,
+                    "Actual Species": actual,
+                    "Predicted Species": predicted,
+                    "Count": int(cm[i, j]),
+                }
+            )
 
     return pd.DataFrame(rows)
+
 
 @click.command()
 @click.option(
@@ -90,18 +93,16 @@ def main(test_data, models_from, figure_to, table_to):
         mass_model = pickle.load(file)
 
     # Generate predictions
-    y_pred_flipper = flipper_model.predict(
-        test_data[["flipper_length_mm"]]
-    )
-    y_pred_mass = mass_model.predict(
-        test_data[["body_mass_g"]]
-    )
+    y_pred_flipper = flipper_model.predict(test_data[["flipper_length_mm"]])
+    y_pred_mass = mass_model.predict(test_data[["body_mass_g"]])
 
-    predictions = pd.DataFrame({
-        "actual_species": y_test,
-        "flipper_prediction": y_pred_flipper,
-        "mass_prediction": y_pred_mass,
-    })
+    predictions = pd.DataFrame(
+        {
+            "actual_species": y_test,
+            "flipper_prediction": y_pred_flipper,
+            "mass_prediction": y_pred_mass,
+        }
+    )
 
     # Save predictions
     predictions.to_csv(
@@ -114,23 +115,23 @@ def main(test_data, models_from, figure_to, table_to):
         "Flipper Length Model": y_pred_flipper,
         "Body Mass Model": y_pred_mass,
     }
-    
+
     metrics = []
 
     for model_name, y_pred in model_predictions.items():
-        metrics.append({
-            "model": model_name,
-            "accuracy": accuracy_score(y_test, y_pred),
-            "precision": precision_score(
-                y_test, y_pred, average="macro", zero_division=0
-            ),
-            "recall": recall_score(
-                y_test, y_pred, average="macro", zero_division=0
-            ),
-            "f1_score": f1_score(
-                y_test, y_pred, average="macro", zero_division=0
-            ),
-        })
+        metrics.append(
+            {
+                "model": model_name,
+                "accuracy": accuracy_score(y_test, y_pred),
+                "precision": precision_score(
+                    y_test, y_pred, average="macro", zero_division=0
+                ),
+                "recall": recall_score(
+                    y_test, y_pred, average="macro", zero_division=0
+                ),
+                "f1_score": f1_score(y_test, y_pred, average="macro", zero_division=0),
+            }
+        )
 
     comparison = pd.DataFrame(metrics)
 
@@ -139,20 +140,17 @@ def main(test_data, models_from, figure_to, table_to):
         table_dir / "model_comparison.csv",
         index=False,
     )
-    
+
     # Build combined confusion matrix data
     species_order = ["Adelie", "Chinstrap", "Gentoo"]
 
-    cm_combined = pd.concat([
-        build_cm_df(
-            y_test, y_pred_flipper,
-            "Flipper Length Model", species_order
-        ),
-        build_cm_df(
-            y_test, y_pred_mass,
-            "Body Mass Model", species_order
-        ),
-    ], ignore_index=True)
+    cm_combined = pd.concat(
+        [
+            build_cm_df(y_test, y_pred_flipper, "Flipper Length Model", species_order),
+            build_cm_df(y_test, y_pred_mass, "Body Mass Model", species_order),
+        ],
+        ignore_index=True,
+    )
 
     # Create Altair confusion matrix chart
     base = alt.Chart(cm_combined).encode(
@@ -188,25 +186,30 @@ def main(test_data, models_from, figure_to, table_to):
         ),
     )
 
-    cm_chart = (heatmap + text).properties(
-        width=220,
-        height=220,
-    ).facet(
-        column=alt.Column(
-            "Model:N",
-            sort=[
-                "Flipper Length Model",
-                "Body Mass Model",
-            ],
-            title=None,
-            header=alt.Header(
-                labelFontSize=13,
-                labelFontWeight="bold",
-            ),
+    cm_chart = (
+        (heatmap + text)
+        .properties(
+            width=220,
+            height=220,
         )
-    ).configure_axis(
-        labelFontSize=11,
-        titleFontSize=12,
+        .facet(
+            column=alt.Column(
+                "Model:N",
+                sort=[
+                    "Flipper Length Model",
+                    "Body Mass Model",
+                ],
+                title=None,
+                header=alt.Header(
+                    labelFontSize=13,
+                    labelFontWeight="bold",
+                ),
+            )
+        )
+        .configure_axis(
+            labelFontSize=11,
+            titleFontSize=12,
+        )
     )
 
     # Save confusion matrix as PNG
