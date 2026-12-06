@@ -160,20 +160,27 @@ def check_file_format(path):
     "(created if it doesn't exist).",
 )
 @click.option(
+    "--validation-to",
+    type=click.Path(file_okay=False),
+    required=True,
+    help="Folder to save the data validation reports in "
+    "(created if it doesn't exist).",
+)
+@click.option(
     "--seed",
     type=int,
     default=522,
     show_default=True,
     help="Random seed for the train/test split.",
 )
-def main(raw_data, data_to, seed):
+def main(raw_data, data_to, validation_to, seed):
     # Create output directory
     output_dir = Path(data_to)
     output_dir.mkdir(parents=True, exist_ok=True)
 
     # Load raw data
     data = check_file_format(raw_data)
-    validate_raw(data, "results/validation/raw_data_validation.html")
+    validate_raw(data, Path(validation_to) / "raw_data_validation.html")
 
     # Select relevant columns and remove missing values
     data = data[
@@ -189,7 +196,9 @@ def main(raw_data, data_to, seed):
     )
 
     # Correlation checks on training data only
-    validate_train_correlations(train_data, "results/validation/train_correlation_validation.html")
+    validate_train_correlations(
+        train_data, Path(validation_to) / "train_correlation_validation.html"
+    )
 
     # Save processed datasets
     data.to_csv(output_dir / "penguins_cleaned.csv", index=False)
