@@ -1,4 +1,3 @@
-
 """Clean and validate the raw penguin data, and split it in two.
 
 Clean the Palmer Penguins dataset and validate it, then split it into training and test sets
@@ -40,6 +39,7 @@ STOP_ON_ANY_FAILURE = pb.Thresholds(error=1)
 # pandas 3 stores text columns as "str"; older versions use "object"
 TEXT_DTYPE = "str" if int(pd.__version__.split(".")[0]) >= 3 else "object"
 
+
 def stop_if_failed(validation, report_path):
     """Save the pointblank report, then stop the script if any step reached its error threshold."""
     report_path = Path(report_path)
@@ -47,6 +47,7 @@ def stop_if_failed(validation, report_path):
     report_path.write_text(validation.get_tabular_report().as_raw_html())
     # pointblank only reports failures; this line makes it stop the script
     validation.assert_below_threshold(level="error")
+
 
 # validation check 2: correct column names: species, flipper_length_mm and body_mass_g exist
 # validation check 3: no empty observations (no row with all analysis columns missing)
@@ -58,13 +59,20 @@ def stop_if_failed(validation, report_path):
 # validation check 9: target follows expected distribution (each species makes up at least 10% of observations)
 def validate_raw(df, report_path):
     """Checklist items 2-9 on the raw data (before cleaning and splitting)."""
-    schema = pb.Schema(columns=[
-        (TARGET, TEXT_DTYPE),
-        ("flipper_length_mm", "float64"),
-        ("body_mass_g", "float64"),
-    ])
+    schema = pb.Schema(
+        columns=[
+            (TARGET, TEXT_DTYPE),
+            ("flipper_length_mm", "float64"),
+            ("body_mass_g", "float64"),
+        ]
+    )
     validation = (
-        pb.Validate(data=df, tbl_name="penguins_raw", label="Raw penguin data checks", thresholds=STOP_ON_ANY_FAILURE)
+        pb.Validate(
+            data=df,
+            tbl_name="penguins_raw",
+            label="Raw penguin data checks",
+            thresholds=STOP_ON_ANY_FAILURE,
+        )
         # 2. correct column names
         .col_exists(columns=ANALYSIS_COLS)
         # 3. no empty observations (rows_complete() would be too strict, so a custom check)
@@ -82,7 +90,9 @@ def validate_raw(df, report_path):
         # 6. no duplicate observations
         .rows_distinct()
         # 7. no outliers or anomalous values
-        .col_vals_between(columns="flipper_length_mm", left=170, right=235, na_pass=True)
+        .col_vals_between(
+            columns="flipper_length_mm", left=170, right=235, na_pass=True
+        )
         .col_vals_between(columns="body_mass_g", left=2500, right=6500, na_pass=True)
         # 8. correct category levels (no string mismatches)
         .col_vals_in_set(columns=TARGET, set=SPECIES_LEVELS)
@@ -93,12 +103,15 @@ def validate_raw(df, report_path):
         )
         # 9. target follows expected distribution (each species is at least 10% of observations)
         .specially(
-            expr=lambda d: [bool(d[TARGET].value_counts(normalize=True).min() >= MIN_CLASS_SHARE)],
+            expr=lambda d: [
+                bool(d[TARGET].value_counts(normalize=True).min() >= MIN_CLASS_SHARE)
+            ],
             brief="Each species is at least 10 percent of observations",
         )
         .interrogate()
     )
     stop_if_failed(validation, report_path)
+
 
 # validation check 10: no anomalous target-feature correlations (|r| < 0.95, training data only)
 # validation check 11: no anomalous feature-feature correlations (|r| < 0.95, training data only)
@@ -108,16 +121,24 @@ def validate_train_correlations(train_df, report_path):
     def max_target_feature_corr(d):
         # .corr() fails on text, so turn species into one 0/1 column per species first
         is_species = pd.get_dummies(d[TARGET], dtype=int)
-        return max(d[FEATURES].corrwith(is_species[s]).abs().max() for s in is_species.columns)
+        return max(
+            d[FEATURES].corrwith(is_species[s]).abs().max() for s in is_species.columns
+        )
 
     def max_feature_feature_corr(d):
         corr = d[FEATURES].corr().abs()
-        off_diagonal = corr.where(~np.eye(len(corr), dtype=bool))  # ignore each feature with itself
+        off_diagonal = corr.where(
+            ~np.eye(len(corr), dtype=bool)
+        )  # ignore each feature with itself
         return off_diagonal.max().max()
 
     validation = (
-        pb.Validate(data=train_df, tbl_name="penguins_train", label="Training data correlation checks",
-                    thresholds=STOP_ON_ANY_FAILURE)
+        pb.Validate(
+            data=train_df,
+            tbl_name="penguins_train",
+            label="Training data correlation checks",
+            thresholds=STOP_ON_ANY_FAILURE,
+        )
         # 10. no anomalous target-feature correlations
         .specially(
             expr=lambda d: [bool(max_target_feature_corr(d) < MAX_ABS_CORR)],
@@ -127,10 +148,10 @@ def validate_train_correlations(train_df, report_path):
         .specially(
             expr=lambda d: [bool(max_feature_feature_corr(d) < MAX_ABS_CORR)],
             brief="All feature-feature |r| < 0.95",
-        )
-        .interrogate()
+        ).interrogate()
     )
     stop_if_failed(validation, report_path)
+
 
 # validation check 1: correct data file format
 def check_file_format(path):
@@ -142,8 +163,11 @@ def check_file_format(path):
     except Exception as e:
         raise ValueError(f"Could not read {path} as a CSV: {e}")
     if df.shape[1] < 2:
-        raise ValueError(f"{path} parsed into a single column: wrong format or delimiter?")
+        raise ValueError(
+            f"{path} parsed into a single column: wrong format or delimiter?"
+        )
     return df
+
 
 @click.command()
 @click.option(
@@ -160,25 +184,30 @@ def check_file_format(path):
     "(created if it doesn't exist).",
 )
 @click.option(
+    "--validation-to",
+    type=click.Path(file_okay=False),
+    required=True,
+    help="Folder to save the data validation reports in "
+    "(created if it doesn't exist).",
+)
+@click.option(
     "--seed",
     type=int,
     default=522,
     show_default=True,
     help="Random seed for the train/test split.",
 )
-def main(raw_data, data_to, seed):
+def main(raw_data, data_to, validation_to, seed):
     # Create output directory
     output_dir = Path(data_to)
     output_dir.mkdir(parents=True, exist_ok=True)
 
     # Load raw data
     data = check_file_format(raw_data)
-    validate_raw(data, "results/validation/raw_data_validation.html")
+    validate_raw(data, Path(validation_to) / "raw_data_validation.html")
 
     # Select relevant columns and remove missing values
-    data = data[
-        ["species", "flipper_length_mm", "body_mass_g"]
-    ].dropna()
+    data = data[["species", "flipper_length_mm", "body_mass_g"]].dropna()
 
     # Split into training and test sets
     train_data, test_data = train_test_split(
@@ -189,7 +218,9 @@ def main(raw_data, data_to, seed):
     )
 
     # Correlation checks on training data only
-    validate_train_correlations(train_data, "results/validation/train_correlation_validation.html")
+    validate_train_correlations(
+        train_data, Path(validation_to) / "train_correlation_validation.html"
+    )
 
     # Save processed datasets
     data.to_csv(output_dir / "penguins_cleaned.csv", index=False)

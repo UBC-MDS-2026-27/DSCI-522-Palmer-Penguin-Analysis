@@ -3,7 +3,7 @@
 
 ## About
 
-In this project, we ask whether flipper length or body mass more accurately classifies penguin species (Adélie, Chinstrap or Gentoo). Using the Palmer Penguins data set (Horst et al., 2020), we built two logistic regression classifiers, each using a single body measurement. On an unseen test set, the flipper length model outperformed the body mass model on every metric (accuracy 0.837 vs. 0.744; macro F1-score 0.715 vs. 0.561). Both models identified Gentoo penguins well but often confused the similarly sized Adélie and Chinstrap penguins. This suggests that a stable structural trait like flipper length captures species differences better than body mass, which varies with a penguin's condition, but that neither measurement alone is enough to reliably distinguish all three species.
+In this project, we ask whether flipper length or body mass more accurately classifies penguin species (Adélie, Chinstrap or Gentoo). Using the Palmer Penguins data set (Horst et al., 2020), we built two logistic regression classifiers, each using a single body measurement. On an unseen test set, the flipper length model outperformed the body mass model on every metric (accuracy 0.826 vs. 0.744; macro F1-score 0.701 vs. 0.556). Both models identified Gentoo penguins well but often confused the similarly sized Adélie and Chinstrap penguins. This suggests that a stable structural trait like flipper length captures species differences better than body mass, which varies with a penguin's condition, but that neither measurement alone is enough to reliably distinguish all three species.
 
 ## Report
 
@@ -25,7 +25,39 @@ Download the pre-built container image from Docker Hub:
 docker compose pull
 ```
 
-Render the report in the container (which runs the full analysis from scratch, downloads the Palmer Penguins dataset over the internet, overwrites `data/raw/` and `data/processed/`, and updates `analysis/penguin-species-classification.html` and `analysis/penguin-species-classification.pdf`):
+To reproduce the analysis, run the scripts below in order from the root of the repository. Each command runs one script inside the container, and the files that each script writes are the files that the next script reads. Each command is written on a single line so that it works in both the macOS Terminal and Windows PowerShell.
+
+First, download the raw Palmer Penguins data set into `data/raw/`:
+
+```bash
+docker compose run --rm analysis-env uv run python scripts/download_data.py --url https://raw.githubusercontent.com/allisonhorst/palmerpenguins/main/inst/extdata/penguins.csv --write-to data/raw
+```
+
+Next, validate and clean the raw data, and split it into training and test sets that are saved in `data/processed/`. The script stops with an error if any data validation check fails, and it saves the validation reports in `results/validation/`:
+
+```bash
+docker compose run --rm analysis-env uv run python scripts/validate_split_data.py --raw-data data/raw/penguins.csv --data-to data/processed --validation-to results/validation --seed 522
+```
+
+Then create the summary statistics table and the exploratory box plots from the training data:
+
+```bash
+docker compose run --rm analysis-env uv run python scripts/eda.py --training-data data/processed/penguins_train.csv --figure-to results/figures --summary-stats-to results/tables
+```
+
+Train the flipper length and body mass logistic regression models, which are saved in `results/models/`:
+
+```bash
+docker compose run --rm analysis-env uv run python scripts/train_models.py --training-data data/processed/penguins_train.csv --model-to results/models
+```
+
+Evaluate both models on the test set. This saves the model comparison table, the test set predictions and the confusion matrix figure in `results/`:
+
+```bash
+docker compose run --rm analysis-env uv run python scripts/evaluate_models.py --test-data data/processed/penguins_test.csv --models-from results/models --figure-to results/figures --table-to results/tables
+```
+
+Finally, render the report. It reads the figures and tables that the scripts saved in `results/`, and writes `analysis/penguin-species-classification.html` and `analysis/penguin-species-classification.pdf`:
 
 ```bash
 docker compose run --rm analysis-env uv run quarto render
