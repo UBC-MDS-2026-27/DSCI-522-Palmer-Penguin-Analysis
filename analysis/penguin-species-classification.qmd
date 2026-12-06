@@ -64,7 +64,7 @@ Downloading, cleaning, and saving of the data are done by the scripts in `script
 
 We divided the cleaned dataset into training and testing sets using a 75:25 ratio. We performed this split before exploratory data analysis and preprocessing to prevent information from the test set from influencing model development.
 
-The split is done by the script in `scripts/` with `random_state=123` and stratification by species, and the train and test files are saved to `data/processed/`. No splitting code lives in this report.
+The split is done by the script in `scripts/` with a random seed of 522 (the default of its `--seed` option) and stratification by species, and the train and test files are saved to `data/processed/`. No splitting code lives in this report.
 
 ## Exploratory Data Analysis
 

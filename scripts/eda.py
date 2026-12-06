@@ -1,12 +1,12 @@
-import click
-import pandas as pd
-import altair as alt
-from pathlib import Path
-
 """
 Generate descriptive statistics and exploratory
 visualizations for the penguin training dataset.
 """
+
+import click
+import pandas as pd
+import altair as alt
+from pathlib import Path
 
 @click.command()
 @click.option(
