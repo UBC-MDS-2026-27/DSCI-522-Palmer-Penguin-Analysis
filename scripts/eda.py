@@ -3,10 +3,15 @@ Generate descriptive statistics and exploratory
 visualizations for the penguin training dataset.
 """
 
+import os
+import sys
+
 import click
 import pandas as pd
-import altair as alt
 from pathlib import Path
+
+sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+from src.create_boxplot import create_boxplot
 
 
 @click.command()
@@ -52,31 +57,26 @@ def main(training_data, figure_to, summary_stats_to):
     summary_stats.to_csv(summary_stats_dir / "summary_stats.csv", index=False)
 
     # Flipper length boxplot
-    flipper_chart = (
-        alt.Chart(train_data)
-        .mark_boxplot()
-        .encode(
-            y=alt.Y("species:N", title="Penguin Species"),
-            x=alt.X("flipper_length_mm:Q", title="Flipper Length (mm)").scale(
-                zero=False
-            ),
-            color="species:N",
-        )
-        .properties(title="Flipper Length by Penguin Species")
+    flipper_chart = create_boxplot(
+        train_data,
+        "species:N",
+        "flipper_length_mm:Q",
+        "species:N",
+        "Penguin Species",
+        "Flipper Length (mm)",
+        "Flipper Length by Penguin Species",
     )
-
     flipper_chart.save(figure_dir / "flipper_length_boxplot.png")
 
     # Body mass boxplot
-    mass_chart = (
-        alt.Chart(train_data)
-        .mark_boxplot()
-        .encode(
-            y=alt.Y("species:N", title="Penguin Species"),
-            x=alt.X("body_mass_g:Q", title="Body Mass (g)").scale(zero=False),
-            color="species:N",
-        )
-        .properties(title="Body Mass by Penguin Species")
+    mass_chart = create_boxplot(
+        train_data,
+        "species:N",
+        "body_mass_g:Q",
+        "species:N",
+        "Penguin Species",
+        "Body Mass (g)",
+        "Body Mass by Penguin Species",
     )
 
     mass_chart.save(figure_dir / "body_mass_boxplot.png")

@@ -1,0 +1,14 @@
+import altair as alt
+
+def create_boxplot(data, x, y, color=None, title=None, xlabel=None, ylabel=None):
+
+    return (
+        alt.Chart(data)
+        .mark_boxplot()
+        .encode(
+            y=alt.Y(x, title=xlabel),
+            x=alt.X(y, title=ylabel).scale(zero=False),
+            color=color,
+        )
+        .properties(title=title)
+    )
