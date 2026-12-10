@@ -1,6 +1,8 @@
 import altair as alt
 
 def create_boxplot(data, x, y, color=None, title=None, xlabel=None, ylabel=None):
+    if not isinstance(data, pd.DataFrame):
+        raise TypeError("data must be a pandas DataFrame.")
 
     return (
         alt.Chart(data)
