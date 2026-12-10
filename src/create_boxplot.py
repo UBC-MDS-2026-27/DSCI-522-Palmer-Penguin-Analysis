@@ -1,4 +1,5 @@
 import altair as alt
+import pandas as pd
 
 def create_boxplot(data, x, y, color=None, title=None, xlabel=None, ylabel=None):
     if not isinstance(data, pd.DataFrame):
