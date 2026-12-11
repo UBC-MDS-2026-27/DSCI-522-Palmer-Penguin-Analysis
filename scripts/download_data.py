@@ -8,7 +8,7 @@ from pathlib import Path
 
 import click
 
-# Ensure project root is importable when running `python scripts/download_data.py`
+# Ensure the project root is importable when running `python scripts/download_data.py`
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from src.download_data import download_and_save_csv
