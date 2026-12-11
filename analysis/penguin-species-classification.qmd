@@ -72,20 +72,24 @@ We explored the training data to understand how flipper length and body mass var
 
 ```{python}
 #| label: tbl-summary-stats
-#| tbl-cap: "Number of penguins, mean and standard deviation (SD) of flipper length and body mass for each species in the training set."
+#| tbl-cap: "Number of penguins, mean, standard deviation (SD) and coefficients of variation (CV) of flipper length and body mass for each species in the training set."
 summary_stats = pd.read_csv("../results/tables/summary_stats.csv").rename(columns={
     "species": "Species",
     "Number_of_Penguins": "Number of Penguins",
     "Mean_Flipper_Length": "Mean Flipper Length (mm)",
     "SD_Flipper_Length": "SD Flipper Length (mm)",
+    "CV_Flipper_Length": "CV Flipper Length (%)",
     "Mean_Body_Mass": "Mean Body Mass (g)",
     "SD_Body_Mass": "SD Body Mass (g)",
+    "CV_Body_Mass": "CV Body Mass (%)",
 })
 summary_stats.style.hide(axis="index").format({
     "Mean Flipper Length (mm)": "{:.2f}",
     "SD Flipper Length (mm)": "{:.2f}",
     "Mean Body Mass (g)": "{:.2f}",
     "SD Body Mass (g)": "{:.2f}",
+    "CV Flipper Length (%)": "{:.2f}",
+    "CV Body Mass (%)": "{:.2f}",
 })
 ```
 
@@ -93,11 +97,11 @@ summary_stats.style.hide(axis="index").format({
 
 ![Body mass of penguins in the training set, by species.](../results/figures/body_mass_boxplot.png){#fig-penguin-body-mass}
 
-To investigate whether flipper length or body mass is more effective at classifying penguin species, we compared the mean and standard deviation of each feature across the three species (@tbl-summary-stats).
+To investigate whether flipper length or body mass is more effective at classifying penguin species, we compared the mean, standard deviation, and coefficient of variation of each feature across the three species (@tbl-summary-stats).
 
 Gentoo penguins have the longest mean flipper length (217.59 mm) and the highest mean body mass (5080.43 g), making them distinct from the other two species (@fig-penguin-flipper-length and @fig-penguin-body-mass). In contrast, Adélie and Chinstrap penguins have more similar measurements, with mean flipper lengths of 189.80 mm and 195.92 mm, and mean body masses of 3688.50 g and 3733.33 g, respectively.
 
-Flipper length has relatively low within-species variability (standard deviations ranging from 6.35 to 7.53 mm), while body mass shows greater variability (standard deviations ranging from 390.69 to 521.74 g). This suggests that flipper length may provide more consistent information for distinguishing species. However, the summary statistics alone cannot determine which feature classifies species more accurately, particularly for Adélie and Chinstrap penguins, whose measurements overlap.
+Flipper length has lower relative within-species variability than body mass across all three species (@tbl-summary-stats). The coefficients of variation range from 2.92 to 3.84 for flipper length and from 10.27 to 12.50 for body mass. This indicates that flipper length is more consistent relative to its mean within species, although lower relative variability does not necessarily imply better classification performance. However, the summary statistics alone cannot determine which feature classifies species more accurately, particularly for Adélie and Chinstrap penguins, whose measurements overlap.
 
 Therefore, we will compare the classification performance of models using flipper length and body mass separately, and evaluate their accuracy to determine which feature better predicts penguin species.
 

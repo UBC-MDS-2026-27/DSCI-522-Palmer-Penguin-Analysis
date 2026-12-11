@@ -53,6 +53,16 @@ def main(training_data, figure_to, summary_stats_to):
         )
         .reset_index()
     )
+    # Coefficients of variation (percent), calculated within each species.
+    summary_stats["CV_Flipper_Length"] = (
+        100 * summary_stats["SD_Flipper_Length"]
+        / summary_stats["Mean_Flipper_Length"]
+    )
+
+    summary_stats["CV_Body_Mass"] = (
+        100 * summary_stats["SD_Body_Mass"]
+        / summary_stats["Mean_Body_Mass"]
+    )
 
     summary_stats.to_csv(summary_stats_dir / "summary_stats.csv", index=False)
 
