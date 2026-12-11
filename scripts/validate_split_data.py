@@ -6,7 +6,7 @@ Validation checks (the script stops with an error if any check fails):
  1. Correct data file format: a .csv that parses into multiple columns.
  2. Correct column names: species, flipper_length_mm and body_mass_g exist.
  3. No empty observations: no row with all analysis columns missing.
- 4. Missingness not beyond threshold: under 5% missing per analysis column.
+ 4. Missingness not beyond threshold: no missing values in species; under 5% missing per feature column.
  5. Correct data types: species is text; flipper_length_mm and body_mass_g are numeric.
  6. No duplicate observations: no fully duplicated rows in the raw data.
  7. No outliers: flipper_length_mm within 170-235 mm, body_mass_g within 2500-6500 g.
@@ -51,7 +51,7 @@ def stop_if_failed(validation, report_path):
 
 # validation check 2: correct column names: species, flipper_length_mm and body_mass_g exist
 # validation check 3: no empty observations (no row with all analysis columns missing)
-# validation check 4: missingness not beyond threshold (error once 5% or more of an analysis column is missing)
+# validation check 4: missingness not beyond threshold (no missing species; error once 5% or more of a feature column is missing)
 # validation check 5: correct data types (species is text; flipper_length_mm and body_mass_g are float64)
 # validation check 6: no duplicate observations (no fully duplicated rows across all raw columns)
 # validation check 7: no outliers (flipper_length_mm in 170-235 mm; body_mass_g in 2500-6500 g)
@@ -80,9 +80,10 @@ def validate_raw(df, report_path):
             expr=lambda d: [bool(not d[ANALYSIS_COLS].isna().all(axis=1).any())],
             brief="No row has all analysis columns missing",
         )
-        # 4. missingness not beyond threshold (error once 5% of a column is missing)
+        # 4. missingness not beyond threshold (no missing species; error once 5% of a feature column is missing)
+        .col_vals_not_null(columns=TARGET)
         .col_vals_not_null(
-            columns=ANALYSIS_COLS,
+            columns=FEATURES,
             thresholds=pb.Thresholds(error=MAX_MISSING_FRAC),
         )
         # 5. correct data types in each column
