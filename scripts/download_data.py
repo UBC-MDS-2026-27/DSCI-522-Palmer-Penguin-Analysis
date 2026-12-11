@@ -3,10 +3,15 @@ Download the original Palmer Penguins dataset
 and save it as a CSV file.
 """
 
+import sys
 from pathlib import Path
 
 import click
-import pandas as pd
+
+# Ensure project root is importable when running `python scripts/download_data.py`
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from src.download_data import download_and_save_csv
 
 
 @click.command()
@@ -19,18 +24,8 @@ import pandas as pd
     required=True,
     help="Folder to save the raw data in (created if it doesn't exist).",
 )
-def main(url, write_to):
-    # Create output directory if it doesn't exist
-    output_dir = Path(write_to)
-    output_dir.mkdir(parents=True, exist_ok=True)
-
-    # Download dataset
-    raw_data = pd.read_csv(url)
-
-    # Save raw dataset
-    output_path = output_dir / "penguins.csv"
-    raw_data.to_csv(output_path, index=False)
-
+def main(url: str, write_to: str) -> None:
+    output_path = download_and_save_csv(url=url, write_to=write_to)
     print(f"Raw data saved to {output_path}")
 
 
