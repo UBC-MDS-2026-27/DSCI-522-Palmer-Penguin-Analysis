@@ -1,6 +1,14 @@
 ---
 title: "Penguin Species Classification"
-author: "Yuxue (Jade) Zhu, Maxine Paredes, Abhishek Sharma, Hephzibah Adeniji"
+author:
+  - name: "Yuxue (Jade) Zhu"
+    affiliation: "Master of Data Science, University of British Columbia"
+  - name: "Maxine Paredes"
+    affiliation: "Master of Data Science, University of British Columbia"
+  - name: "Abhishek Sharma"
+    affiliation: "Master of Data Science, University of British Columbia"
+  - name: "Hephzibah Adeniji"
+    affiliation: "Master of Data Science, University of British Columbia"
 date: "2026/11/19"
 format:
   html:
@@ -150,7 +158,7 @@ results_table.style.hide(axis="index").format({
 })
 ```
 
-As shown in @tbl-model-results, flipper length outperformed body mass across every evaluation metric. The flipper length classifier achieved an overall test accuracy of 0.826 and a macro-averaged F1-score of 0.701, compared to an overall accuracy of 0.744 and a macro-averaged F1-score of 0.556 for the body mass classifier.
+As shown in @tbl-model-results, flipper length outperformed body mass across every evaluation metric. The flipper length classifier achieved an overall test accuracy of 0.826 and a macro-averaged F1-score of 0.701, compared to an overall accuracy of 0.744 and a macro-averaged F1-score of 0.556 for the body mass classifier. Notably, the body mass classifier never predicted the Chinstrap class on the test set, resulting in an undefined precision (0/0) for that species; during evaluation, we set `zero_division=0`, which assigns a precision and F1-score of 0.000 to unpredicted classes before averaging across all three species and lowers the body mass model's macro-averaged precision and F1-score.
 
 ![Side-by-side confusion matrices comparing actual versus predicted penguin species on the held-out test set for the flipper length logistic regression model (left) and the body mass logistic regression model (right).](../results/figures/confusion_matrices.png){#fig-confusion-matrix}
 
@@ -174,7 +182,7 @@ Future analyses could extend this work in three practical directions. First, fit
 
 Bels, V., Le Floch, G., Kirchhoff, F., Rivain, M., Leroy, L., Vallianos, N., Comis, C., Pelle, E., Pfyffer, J., Agnew, P., & Davenport, J. (2026). Terrestrial Locomotion in Extant Marine Tetrapods with Flippers. *Biology*, *15*(20), 1890. https://doi.org/10.3390/biology15201890
 
-Chappell, M. A., Janes, D. N., Shoemaker, V. H., Bucher, T. L., & Maloney, S. K. (1993). Reproductive effort in Adélie penguins. *Behavioral Ecology and Sociobiology*, *33*(3), 173–182.
+Chappell, M. A., Janes, D. N., Shoemaker, V. H., Bucher, T. L., & Maloney, S. K. (1993). Reproductive effort in Adélie penguins. *Behavioral Ecology and Sociobiology*, *33*(3), 173–182. https://doi.org/10.1007/BF00216598
 
 Emmerson, L., Walsh, S., & Southwell, C. (2019). Nonbreeder birds at colonies display qualitatively similar seasonal mass change patterns as breeders. *Ecology and Evolution*, *9*(8), 4637–4650. https://doi.org/10.1002/ece3.5067
 
