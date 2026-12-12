@@ -29,8 +29,10 @@ docker compose down
 
 ```
 
-### Troubleshooting SSH Connections
+### Troubleshooting SSH & Git Authentication
 
+- **SSH asks for a password when connecting to `localhost`:** Make sure your public SSH key (`~/.ssh/id_ed25519.pub`) exists on your host machine before starting the container so `docker-compose.yml` mounts it into `/root/.ssh/authorized_keys`. If you generated your key after starting the container, run `docker compose down && docker compose up -d`. Also verify your SSH client is using the matching private key (`ssh -i ~/.ssh/id_ed25519 -p 2222 root@localhost` or add `IdentityFile ~/.ssh/id_ed25519` under `Host localhost` in `~/.ssh/config`) and that key permissions are restricted (`chmod 600 ~/.ssh/id_ed25519`).
+- **GitHub prompts for a username/password when pushing from inside the container:** The container uses your host SSH key via SSH agent forwarding rather than HTTPS credentials. First, ensure your repository remote uses SSH rather than HTTPS (`git remote set-url origin git@github.com:UBC-MDS-2026-27/DSCI-522-Palmer-Penguin-Analysis.git`). Second, verify your SSH agent is running and loaded on your host machine (`eval "$(ssh-agent -s)" && ssh-add ~/.ssh/id_ed25519`), and confirm `~/.ssh/id_ed25519.pub` is registered in your GitHub account under **Settings -> SSH and GPG keys**.
 - `~/.ssh/id_ed25519.pub` or `~/.gitconfig` is a folder: Run `docker compose down`, remove the empty directory, create the missing file, and run `docker compose up -d`.
 - `Remote host identification has changed`: Run `ssh-keygen -R "[localhost]:2222"` after pulling a new container image.
 - Permission denied on Linux: Uncomment `RUN echo "StrictModes no" > /etc/ssh/sshd_config.d/container.conf` in `Dockerfile` and push so GitHub Actions builds an updated image.
