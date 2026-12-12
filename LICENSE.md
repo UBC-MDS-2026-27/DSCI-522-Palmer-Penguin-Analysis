@@ -46,6 +46,18 @@ The licensor cannot revoke these freedoms as long as you follow the license term
 
 ## License
 
-The Penguin Species Classification report contained herein is licensed under the LICENSE NAME, e.g. Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0) License. See the license file for more information. If re-using/re-mixing please provide attribution and link to this webpage. The software code contained within this repository is licensed under the [MIT] license. See the license file for more information.
 
-The Palmer Penguins data set used in this project is released under the CC0 1.0 Universal public domain dedication by its creators, Allison Horst, Alison Hill and Kristen Gorman (Horst, Hill, and Gorman 2020).
+The Penguin Species Classification report and written documentation
+contained in this repository are licensed under the
+[Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International
+(CC BY-NC-ND 4.0) License](https://creativecommons.org/licenses/by-nc-nd/4.0/).
+You may share the original material for non-commercial purposes with
+appropriate attribution, but you may not distribute modified versions.
+
+The software and source code contained in this repository are licensed
+under the [MIT License](https://opensource.org/license/mit).
+
+The Palmer Penguins dataset used in this project is released under the
+[CC0 1.0 Universal Public Domain Dedication](https://creativecommons.org/publicdomain/zero/1.0/)
+by its creators, Allison Horst, Alison Hill, and Kristen Gorman
+(Horst, Hill, and Gorman, 2020).
