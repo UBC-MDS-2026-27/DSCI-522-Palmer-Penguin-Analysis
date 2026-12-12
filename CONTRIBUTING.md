@@ -50,11 +50,29 @@ docker compose down
 
 We follow a standard GitHub Flow branching model. Please do not push commits directly to the `main` branch.
 
-1. Create a feature branch: From an up-to-date `main` branch inside this repository, create a small, focused branch with a descriptive name (for example, `fix-data-cleaning-bug` or `add-eda-visualization`).
+### Contributors Without Write Access
+
+If you do not have permission to push branches to this repository, contribute through a fork:
+
+1. Fork this repository using the **Fork** button on GitHub.
+2. Clone your fork and add the project repository as the `upstream` remote:
+
+```bash
+git clone https://github.com/YOUR-USERNAME/DSCI-522-Palmer-Penguin-Analysis.git
+cd DSCI-522-Palmer-Penguin-Analysis
+git remote add upstream https://github.com/UBC-MDS-2026-27/DSCI-522-Palmer-Penguin-Analysis.git
+git fetch upstream
+```
+
+Replace `YOUR-USERNAME` with your GitHub username. Use your fork (`origin`) to push your branch; you do not need write access to the project repository.
+
+### Pull Request Workflow
+
+1. Create a feature branch: Start from an up-to-date `main` branch if you have write access, or from `upstream/main` if you are contributing through a fork (`git switch -c feature-branch-name upstream/main`). Use a descriptive name (for example, `fix-data-cleaning-bug` or `add-eda-visualization`).
 2. Make your changes: Keep each branch scoped to one independent piece of work. Follow the project's existing directory structure, formatting conventions, and plain-English reporting standards (avoiding code-style variable names in narrative text).
 3. Verify reproducibility: Ensure that all scripts and Quarto documents render cleanly from top to bottom without errors inside the Docker container (`docker compose run --rm analysis-env uv run quarto render`), and verify that temporary files (such as `.DS_Store` or `.venv/`) are not staged.
-4. Open a Pull Request (PR): Push your branch to GitHub and open a PR targeting `main`. Reference the relevant GitHub Issue in your PR description (e.g., `Closes #12`) and summarize what changed and why.
-5. Peer Review: Request a review from at least one teammate. Every pull request must be reviewed and approved by a human team member before merging.
+4. Open a Pull Request (PR): Push your branch to GitHub (to your fork if you do not have write access) and open a PR targeting the project repository's `main` branch. Reference the relevant GitHub Issue in your PR description (e.g., `Closes #12`) and summarize what changed and why.
+5. Peer Review: Every pull request must be reviewed and approved by a human project team member before merging. Contributors without write access can request a review from the project maintainers.
 
 ## Adding or Updating Packages
 
