@@ -18,6 +18,9 @@ TWO_COL_CSV = "species,body_mass_g\nAdelie,3750\n"
 # edge data
 HEADER_ONLY_CSV = "species,body_mass_g\n"
 
+# error data
+SEMICOLON_CSV = "species;body_mass_g\nAdelie;3750\n"
+
 # valid cases
 def test_reads_normal_csv(tmp_path):
     """A plain comma-separated file comes back with the right shape and columns."""
@@ -44,3 +47,19 @@ def test_header_only_csv_returns_empty_dataframe(tmp_path):
     df = check_file_format(f)
     assert df.shape == (0, 2)
     assert list(df.columns) == ["species", "body_mass_g"]
+
+# error cases
+def test_wrong_extension_raises(tmp_path):
+    """A file that doesn't end in .csv is rejected, even if its contents are fine."""
+    f = tmp_path / "penguins.txt"
+    f.write_text(TWO_COL_CSV)
+    with pytest.raises(ValueError, match="Expected a .csv file"):
+        check_file_format(f)
+
+
+def test_wrong_delimiter_raises(tmp_path):
+    """A semicolon-separated file reads as one column and is rejected."""
+    f = tmp_path / "penguins.csv"
+    f.write_text(SEMICOLON_CSV)
+    with pytest.raises(ValueError, match="single column"):
+        check_file_format(f)
