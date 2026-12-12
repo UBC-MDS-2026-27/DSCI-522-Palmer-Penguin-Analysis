@@ -65,6 +65,16 @@ docker compose run --rm analysis-env uv run quarto render
 
 Because `--rm` is included, the container is removed by itself when the render finishes (if you also use `docker compose up -d`, run `docker compose down` to stop and remove it). Anyone who wants to change the project should follow the instructions in [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
+## Running the tests
+
+The functions that the scripts use are in `src/`, and their tests are in `tests/`. To run all the tests with `pytest` inside the container, run this command from the root of the repository:
+
+```bash
+docker compose run --rm analysis-env uv run python -m pytest
+```
+
+Use `python -m pytest` rather than `uv run pytest`, because the `-m` lets Python find the `src/` folder; without it, the tests stop with `ModuleNotFoundError: No module named 'src'`.
+
 ## Dependencies
 
 All software dependencies are packaged inside the Docker image defined by Dockerfile and docker-compose.yml, which pins exact package versions using pyproject.toml, uv.lock, and renv.lock. To reproduce the analysis locally, you only need Docker Desktop and an active internet connection.
