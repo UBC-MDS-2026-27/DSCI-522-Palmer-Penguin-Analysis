@@ -7,12 +7,12 @@ sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 from src.check_file_format import check_file_format
 
 # test data
-# valid data
-VALID_CSV = (
-    "species,flipper_length_mm,body_mass_g\n"
-    "Adelie,181,3750\n"
-    "Gentoo,217,5200\n"
-)
+# normal data
+VALID_CSV = """species,flipper_length_mm,body_mass_g
+Adelie,181,3750
+Gentoo,217,5200
+"""
+
 TWO_COL_CSV = "species,body_mass_g\nAdelie,3750\n"
 
 # edge data
@@ -20,6 +20,7 @@ HEADER_ONLY_CSV = "species,body_mass_g\n"
 
 # error data
 SEMICOLON_CSV = "species;body_mass_g\nAdelie;3750\n"
+
 
 # valid cases
 def test_reads_normal_csv(tmp_path):
@@ -39,6 +40,7 @@ def test_accepts_uppercase_extension_and_str_path(tmp_path):
     assert df.shape == (1, 2)
     assert df.loc[0, "species"] == "Adelie"
 
+
 # edge case
 def test_header_only_csv_returns_empty_dataframe(tmp_path):
     """A file with column names but no rows is still a valid CSV: 0 rows, 2 columns."""
@@ -47,6 +49,7 @@ def test_header_only_csv_returns_empty_dataframe(tmp_path):
     df = check_file_format(f)
     assert df.shape == (0, 2)
     assert list(df.columns) == ["species", "body_mass_g"]
+
 
 # error cases
 def test_wrong_extension_raises(tmp_path):
