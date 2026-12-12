@@ -27,10 +27,10 @@ docker compose pull
 
 To reproduce the analysis, run the scripts below in order from the root of the repository. Each command runs one script inside the container, and the files that each script writes are the files that the next script reads. Each command is written on a single line so that it works in both the macOS Terminal and Windows PowerShell.
 
-First, download the raw Palmer Penguins data set into `data/raw/`:
+First, download the raw Palmer Penguins data set into `data/raw/`. The URL points to a fixed commit of the palmerpenguins repository rather than its `main` branch, so the same version of the data is downloaded every time:
 
 ```bash
-docker compose run --rm analysis-env uv run python scripts/download_data.py --url https://raw.githubusercontent.com/allisonhorst/palmerpenguins/main/inst/extdata/penguins.csv --write-to data/raw
+docker compose run --rm analysis-env uv run python scripts/download_data.py --url https://raw.githubusercontent.com/allisonhorst/palmerpenguins/8957207b78d6ccd1b4654a9dd9c9041b657478ab/inst/extdata/penguins.csv --write-to data/raw
 ```
 
 Next, validate and clean the raw data, and split it into training and test sets that are saved in `data/processed/`. The script stops with an error if any data validation check fails, and it saves the validation reports in `results/validation/`:
