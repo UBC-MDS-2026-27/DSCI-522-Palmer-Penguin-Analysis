@@ -77,7 +77,7 @@ Use `python -m pytest` rather than `uv run pytest`, because the `-m` lets Python
 
 ## Dependencies
 
-All software dependencies are packaged inside the Docker image defined by Dockerfile and docker-compose.yml, which pins exact package versions using pyproject.toml, uv.lock, and renv.lock. To reproduce the analysis locally, you only need Docker Desktop and an active internet connection.
+All software dependencies are packaged inside the Docker image defined by Dockerfile and docker-compose.yml, which pins exact package versions using pyproject.toml and uv.lock. The analysis uses Python only, so no R packages are needed. To reproduce the analysis locally, you only need Docker Desktop and an active internet connection.
 
 ## AI use statement
 

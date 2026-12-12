@@ -21,7 +21,7 @@ docker compose ps
 
 3. Choose Linux as the remote platform and click Continue to trust the host fingerprint.
 4. Click Open Folder, replace `/root` with `/workspace`, and press Enter. Any changes saved in `/workspace` sync immediately with your local files.
-5. Select the container's project interpreter before running code: `/opt/venv/bin/python` for Python (do not use `/workspace/.venv`), or the project's `renv` library activated automatically in `/workspace` (`/workspace/renv/library`) for R.
+5. Select the container's project interpreter before running code: `/opt/venv/bin/python` (do not use `/workspace/.venv`).
 6. When finished, close the remote editor window and stop the container from your local terminal:
 
 ```bash
@@ -58,7 +58,7 @@ We follow a standard GitHub Flow branching model. Please do not push commits dir
 
 ## Adding or Updating Packages
 
-1. On a feature branch, add the package inside the container using `uv add <package>` (which pins exact versions with `==` in `pyproject.toml` and updates `uv.lock`) or `renv::install()` followed by pinning `(==x.y.z)` in `DESCRIPTION` and running `renv::snapshot()`.
+1. On a feature branch, add the package inside the container using `uv add <package>`, which pins exact versions with `==` in `pyproject.toml` and updates `uv.lock`.
 2. Commit the updated environment and lock files together and push your branch.
 3. Wait for the Publish image to Docker Hub GitHub Actions workflow to build the multi-architecture image and commit the new `sha-` image tag to `docker-compose.yml` on your branch, then run `git pull && docker compose pull` before merging. Once merged into `main`, every teammate should run `git checkout main && git pull && docker compose pull`.
 
