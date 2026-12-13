@@ -9,15 +9,14 @@ import click
 import pandas as pd
 import pickle
 import altair as alt
+import sys
 
 from pathlib import Path
-from sklearn.metrics import (
-    accuracy_score,
-    precision_score,
-    recall_score,
-    f1_score,
-    confusion_matrix,
-)
+from sklearn.metrics import confusion_matrix
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from src.evaluate_classifier import evaluate_classifier
 
 
 def build_cm_df(y_true, y_pred, model_label, species_order):
@@ -119,19 +118,7 @@ def main(test_data, models_from, figure_to, table_to):
     metrics = []
 
     for model_name, y_pred in model_predictions.items():
-        metrics.append(
-            {
-                "model": model_name,
-                "accuracy": accuracy_score(y_test, y_pred),
-                "precision": precision_score(
-                    y_test, y_pred, average="macro", zero_division=0
-                ),
-                "recall": recall_score(
-                    y_test, y_pred, average="macro", zero_division=0
-                ),
-                "f1_score": f1_score(y_test, y_pred, average="macro", zero_division=0),
-            }
-        )
+        metrics.append(evaluate_classifier(y_test, y_pred, model_name))
 
     comparison = pd.DataFrame(metrics)
 
