@@ -11,7 +11,7 @@ Validation checks (the script stops with an error if any check fails):
  6. No duplicate observations: no fully duplicated rows in the raw data.
  7. No outliers: flipper_length_mm within 170-235 mm, body_mass_g within 2500-6500 g.
  8. Correct category levels: species is only Adelie, Chinstrap or Gentoo, and has more than one level.
- 9. Target distribution: each species makes up at least 10% of observations.
+ 9. Target distribution: all three species are present and each makes up at least 10% of observations.
  10. Target-feature correlations (training data only): |r| < 0.95.
  11. Feature-feature correlations (training data only): |r| < 0.95.
 """
@@ -48,6 +48,17 @@ def stop_if_failed(validation, report_path):
     # pointblank only reports failures; this line makes it stop the script
     validation.assert_below_threshold(level="error")
 
+def species_shares_ok(d):
+    """Check 9: every expected species makes up at least MIN_CLASS_SHARE of rows.
+    reindex() adds any species missing from the data with a share of 0,
+    so a species that was removed entirely also fails the check.
+    """
+    shares = (
+        d[TARGET]
+        .value_counts(normalize=True)
+        .reindex(SPECIES_LEVELS, fill_value=0)
+    )
+    return [bool((shares >= MIN_CLASS_SHARE).all())]
 
 # validation check 2: correct column names: species, flipper_length_mm and body_mass_g exist
 # validation check 3: no empty observations (no row with all analysis columns missing)
@@ -102,12 +113,11 @@ def validate_raw(df, report_path):
             expr=lambda d: [bool(d[TARGET].nunique() > 1)],
             brief="species has more than one level",
         )
-        # 9. target follows expected distribution (each species is at least 10% of observations)
+        # 9. target follows expected distribution: every expected species is present
+        #    and makes up at least 10% of observations
         .specially(
-            expr=lambda d: [
-                bool(d[TARGET].value_counts(normalize=True).min() >= MIN_CLASS_SHARE)
-            ],
-            brief="Each species is at least 10 percent of observations",
+            expr=species_shares_ok,
+            brief="All three species present, each at least 10 percent of observations",
         )
         .interrogate()
     )
