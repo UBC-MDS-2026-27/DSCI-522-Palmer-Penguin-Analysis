@@ -6,11 +6,13 @@ and body mass separately, then save the fitted models.
 import click
 import pandas as pd
 import pickle
+
+import sys
 from pathlib import Path
 
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
-from sklearn.linear_model import LogisticRegression
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from src.fit_single_feature_model import fit_single_feature_model
 
 
 @click.command()
@@ -34,13 +36,11 @@ def main(training_data, model_to):
     y_train = train_data["species"]
 
     # Train flipper length model
-    flipper_model = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))
-    flipper_model.fit(train_data[["flipper_length_mm"]], y_train)
-
+    flipper_model = fit_single_feature_model(train_data, "flipper_length_mm")
+    
     # Train body mass model
-    mass_model = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))
-    mass_model.fit(train_data[["body_mass_g"]], y_train)
-
+    mass_model = fit_single_feature_model(train_data, "body_mass_g")
+    
     # Save models using pickle
     with open(output_dir / "flipper_model.pkl", "wb") as file:
         pickle.dump(flipper_model, file)
