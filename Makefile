@@ -49,11 +49,11 @@ results/figures/body_mass_boxplot.png &: data/processed/penguins_train.csv scrip
 
 # 4. Train the flipper length and body mass logistic regression models
 results/models/flipper_model.pkl \
-results/models/mass_model.pkl &: data/processed/penguins_train.csv scripts/train_models.py
+results/models/mass_model.pkl &: data/processed/penguins_train.csv scripts/train_models.py src/fit_single_feature_model.py
 	uv run python scripts/train_models.py \
 		--training-data data/processed/penguins_train.csv \
 		--model-to results/models
-
+		
 # 5. Evaluate both models on the test set: predictions, comparison table, confusion matrices
 results/tables/penguin_predictions.csv \
 results/tables/model_comparison.csv \
@@ -68,6 +68,7 @@ results/figures/confusion_matrices.png &: data/processed/penguins_test.csv \
 # 6. Render the report to HTML and PDF. It depends on the .qmd and on every
 #    figure and table that the report shows.
 $(REPORT).html $(REPORT).pdf &: $(REPORT).qmd _quarto.yml \
+		analysis/references.bib data/raw/penguins.csv \
 		results/tables/summary_stats.csv \
 		results/tables/model_comparison.csv \
 		results/figures/flipper_length_boxplot.png \
