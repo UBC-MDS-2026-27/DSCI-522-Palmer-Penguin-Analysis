@@ -68,6 +68,7 @@ results/figures/confusion_matrices.png &: data/processed/penguins_test.csv \
 # 6. Render the report to HTML and PDF. It depends on the .qmd and on every
 #    figure and table that the report shows.
 $(REPORT).html $(REPORT).pdf &: $(REPORT).qmd _quarto.yml \
+		analysis/references.bib data/raw/penguins.csv \
 		results/tables/summary_stats.csv \
 		results/tables/model_comparison.csv \
 		results/figures/flipper_length_boxplot.png \
