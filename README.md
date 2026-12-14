@@ -24,9 +24,7 @@ Download the pre-built container image from Docker Hub:
 docker compose pull
 ```
 
-### Reproducing the Full Pipeline with `make` (Recommended)
-
-From the root of the repository, run the entire analysis pipeline end-to-end inside the Docker container using the `Makefile`:
+To reproduce the whole analysis, run this command from the root of the repository. It runs every step inside the container with `make`, using the `Makefile` in this repository:
 
 ```bash
 docker compose run --rm analysis-env make all
@@ -36,66 +34,23 @@ This downloads the raw Palmer Penguins data set into `data/raw/` from a fixed co
 
 `make` only reruns the steps whose input data or scripts have changed since the last run, so running `make all` again after a small change is quick, and running it with nothing changed does nothing.
 
-To remove all generated data, figures, tables, models, validation reports, and rendered report files before running a clean rebuild:
+To delete every file that the analysis made and start again from scratch, run the command below. It keeps `docs/`, because GitHub Pages serves the report from it, and the next `make all` replaces it:
 
 ```bash
 docker compose run --rm analysis-env make clean
 ```
 
-This keeps `docs/`, because GitHub Pages serves the report from it, and the next `make all` replaces it.
-
 Because `--rm` is included, the container is removed by itself when each command finishes (if you also use `docker compose up -d`, run `docker compose down` to stop and remove it). Anyone who wants to change the project should follow the instructions in [`CONTRIBUTING.md`](CONTRIBUTING.md).
-
-### Running Individual Pipeline Scripts (Step-by-Step)
-
-If you prefer to run the pipeline one step at a time instead of using `make all`, run the commands below in order from the root of the repository. Each command runs one script inside the container, and the files that each script writes are the files that the next script reads. Each command is written on a single line so that it works in both the macOS Terminal and Windows PowerShell.
-
-1. Download the raw Palmer Penguins data set into `data/raw/`. The URL points to a fixed commit of the palmerpenguins repository rather than its `main` branch, so the same version of the data is downloaded every time:
-
-```bash
-docker compose run --rm analysis-env uv run python scripts/download_data.py --url https://raw.githubusercontent.com/allisonhorst/palmerpenguins/8957207b78d6ccd1b4654a9dd9c9041b657478ab/inst/extdata/penguins.csv --write-to data/raw
-```
-
-2. Validate and clean the raw data, and split it into training and test sets that are saved in `data/processed/`. The script stops with an error if any data validation check fails, and it saves the validation reports in `results/validation/`:
-
-```bash
-docker compose run --rm analysis-env uv run python scripts/validate_split_data.py --raw-data data/raw/penguins.csv --data-to data/processed --validation-to results/validation --seed 522
-```
-
-3. Create the summary statistics table and the exploratory box plots from the training data:
-
-```bash
-docker compose run --rm analysis-env uv run python scripts/eda.py --training-data data/processed/penguins_train.csv --figure-to results/figures --summary-stats-to results/tables
-```
-
-4. Train the flipper length and body mass logistic regression models, which are saved in `results/models/`:
-
-```bash
-docker compose run --rm analysis-env uv run python scripts/train_models.py --training-data data/processed/penguins_train.csv --model-to results/models
-```
-
-5. Evaluate both models on the test set. This saves the model comparison table, the test set predictions, and the confusion matrix figure in `results/`:
-
-```bash
-docker compose run --rm analysis-env uv run python scripts/evaluate_models.py --test-data data/processed/penguins_test.csv --models-from results/models --figure-to results/figures --table-to results/tables
-```
-
-6. Render the report. It reads the figures and tables that the scripts saved in `results/`, and writes `analysis/penguin-species-classification.html` and `analysis/penguin-species-classification.pdf`:
-
-```bash
-docker compose run --rm analysis-env uv run quarto render
-```
-
 
 ## Running the tests
 
-The functions that the scripts use are in `src/`, and their tests are in `tests/`. To run the full `pytest` suite inside the container from the root of the repository:
+The functions that the scripts use are in `src/`, and their tests are in `tests/`. To run all the tests with `pytest` inside the container, run this command from the root of the repository:
 
 ```bash
-docker compose run --rm analysis-env uv run python -m pytest
+docker compose run --rm analysis-env make test
 ```
 
-Use `python -m pytest` rather than `uv run pytest`, because `-m` adds the repository root to Python's module search path so `src/` can be imported cleanly.
+This runs `uv run python -m pytest` for you. If you run `pytest` yourself, use `python -m pytest` rather than `uv run pytest`, because the `-m` lets Python find the `src/` folder; without it, the tests stop with `ModuleNotFoundError: No module named 'src'`.
 
 ## Dependencies
 
@@ -122,7 +77,7 @@ The Palmer Penguins data set used in this project is released under the [CC0 1.0
 
 Bels, V., Le Floch, G., Kirchhoff, F., Rivain, M., Leroy, L., Vallianos, N., Comis, C., Pelle, E., Pfyffer, J., Agnew, P., & Davenport, J. (2026). Terrestrial Locomotion in Extant Marine Tetrapods with Flippers. Biology, 15(20), 1890. https://doi.org/10.3390/biology15201890
 
-Chappell, M. A., Janes, D. N., Shoemaker, V. H., Bucher, T. L., & Maloney, S. K. (1993). Reproductive effort in Adélie penguins. *Behavioral Ecology and Sociobiology*, *33*(3), 173–182. https://doi.org/10.1007/BF00216598
+Chappell, M. A., Janes, D. N., Shoemaker, V. H., Bucher, T. L., & Maloney, S. K. (1993). Reproductive effort in Adélie penguins. Behavioral Ecology and Sociobiology, 33(3), 173–182.
 
 Emmerson, L., Walsh, S., & Southwell, C. (2019). Nonbreeder birds at colonies display qualitatively similar seasonal mass change patterns as breeders. Ecology and Evolution, 9(8), 4637–4650. https://doi.org/10.1002/ece3.5067
 
@@ -131,3 +86,4 @@ Gorman, K. B., Williams, T. D., & Fraser, W. R. (2014). Ecological Sexual Dimorp
 Horst, A. M., Hill, A. P., & Gorman, K. B. (2022). Palmer Archipelago Penguins Data in the palmerpenguins R Package—An Alternative to Anderson’s Irises. The R Journal, 14(1), 244–254. https://doi.org/10.32614/RJ-2022-020
 
 Hosmer, D. W., Jr., Lemeshow, S., & Sturdivant, R. X. (2013). Introduction to the Logistic Regression Model. In Applied Logistic Regression (3rd ed., pp. 1–33). John Wiley & Sons. https://doi.org/10.1002/9781118548387.ch1
+
